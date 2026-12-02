@@ -3,6 +3,10 @@
 The same cycle as the weekly exercises, only within your team: an issue, a branch, a pull
 request, a review by a teammate, then merge.
 
+This repository is **public**, like ppp-2026: anyone can read it. Never commit passwords, API
+keys or personal data, and only commit data whose licence allows it (otherwise add a download
+script).
+
 ## 1. Every work package is an issue
 
 Issues are the list of everything the team has to do. Write one per work package.
@@ -48,7 +52,9 @@ something you need.
 - CI (ruff and pytest) must be green. That's necessary, not enough.
 - A teammate reviews the PR, as in the exercises: does it do what the issue says, are there tests
   for the awkward cases, is there anything they can't explain? Comments are answered in the PR.
-- Then the author merges. Nobody merges their own PR without a review.
+- Then the author merges. GitHub enforces this: `main` only changes through a pull request with
+  one approval from a teammate and green CI. You can't push to `main` directly, and you can't
+  approve your own PR.
 
 Everyone must be able to explain and change any part of the code, including what someone else's
 AI wrote. Reviewing each other's PRs is how that happens.
