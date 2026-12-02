@@ -59,8 +59,15 @@ something you need.
 Everyone must be able to explain and change any part of the code, including what someone else's
 AI wrote. Reviewing each other's PRs is how that happens.
 
-## 5. The milestone (Thu Dec 10, 17:00)
+## 5. The cross-team review (Tue Dec 8, 17:00)
+
+By **Sun Dec 6, 20:00** everyone has opened at least one PR of their own (a PR belongs to
+whoever opened it). One PR per student is then reviewed by a student from another team; a
+comment on the PR says who. Answer that review in the PR before the Wednesday session (Dec 9).
+Details in `project/README.md` in ppp-2026.
+
+## 6. The milestone (Thu Dec 10, 17:00)
 
 Open a pull request from `main` into the branch `start` (the empty template this repository began
-with), titled "Milestone". It shows all your code as one diff, for the other team's review. It is
-never merged. What it needs is in the project README in `ppp-2026` (`project/README.md`).
+with), titled "Milestone". It shows all your code as one diff. It is never merged. What it needs
+is in the project README in ppp-2026 (`project/README.md`).
