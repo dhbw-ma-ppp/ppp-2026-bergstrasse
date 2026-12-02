@@ -32,4 +32,5 @@ Run the tests with `uv run pytest`.
 |---|---|---|
 | | | |
 
-The work packages are on the Project board of this repository.
+The work packages are on the Project board of this repository. How we work: see
+[WORKFLOW.md](WORKFLOW.md).
