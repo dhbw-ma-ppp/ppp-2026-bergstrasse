@@ -29,8 +29,8 @@ Run the tests with `uv run pytest`.
 ## Team
 
 | Member | GitHub | Main work packages |
-|---|---|---|
-| | | |
+| ------ | ------ | ------------------ |
+|        |        |                    |
 
 The work packages are on the Project board of this repository. How we work: see
 [WORKFLOW.md](WORKFLOW.md).
