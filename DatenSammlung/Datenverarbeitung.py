@@ -218,3 +218,4 @@ if __name__ == "__main__":
         print(heimvorteil_pro_saison(df))
         print(f"\nHeimvorteil pro Team ({name}):")
         print(heimvorteil_pro_team(df).head())
+
