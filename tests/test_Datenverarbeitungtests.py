@@ -4,6 +4,7 @@ Tests für lade_daten.py
 Ausführen:   pytest -v test_lade_daten.py
 Benötigt:    pip install pytest pandas
 """
+
 import sys
 from pathlib import Path
 
@@ -51,7 +52,9 @@ def schreibe(pfad: Path, text: str) -> Path:
 
 
 def spiel_text(heim="A", ausw="B", tore="1-0"):
-    return f"= Liga 2000/01\n\n▪ Matchday 1\n  Sat Aug 12 2000\n    15:30  {heim}  v {ausw}  {tore}\n"
+    return (
+        f"= Liga 2000/01\n\n▪ Matchday 1\n  Sat Aug 12 2000\n    15:30  {heim}  v {ausw}  {tore}\n"
+    )
 
 
 @pytest.fixture
@@ -95,12 +98,15 @@ class TestParseGrunddaten:
             assert s["heim"] == s["heim"].strip()
             assert s["auswaerts"] == s["auswaerts"].strip()
 
-    @pytest.mark.parametrize("index, heim, ausw", [
-        (1, "Bor. Mönchengladbach", "1899 Hoffenheim"),
-        (2, "SC Freiburg", "1. FSV Mainz 05"),
-        (3, "FC Augsburg", "Fortuna Düsseldorf"),
-        (4, "SpVgg Greuther Fürth", "Bayern München"),
-    ])
+    @pytest.mark.parametrize(
+        "index, heim, ausw",
+        [
+            (1, "Bor. Mönchengladbach", "1899 Hoffenheim"),
+            (2, "SC Freiburg", "1. FSV Mainz 05"),
+            (3, "FC Augsburg", "Fortuna Düsseldorf"),
+            (4, "SpVgg Greuther Fürth", "Bayern München"),
+        ],
+    )
     def test_teamnamen_mit_punkten_zahlen_umlauten(self, spiele, index, heim, ausw):
         assert spiele[index]["heim"] == heim
         assert spiele[index]["auswaerts"] == ausw
@@ -140,12 +146,23 @@ class TestParseDatum:
     def test_datum_gilt_fuer_folgespiele(self, spiele):
         assert spiele[1]["datum"] == spiele[2]["datum"] == spiele[3]["datum"]
 
-    @pytest.mark.parametrize("monat, erwartet_jahr", [
-        ("Jul", 2012), ("Aug", 2012), ("Sep", 2012), ("Oct", 2012),
-        ("Nov", 2012), ("Dec", 2012),
-        ("Jan", 2013), ("Feb", 2013), ("Mar", 2013),
-        ("Apr", 2013), ("May", 2013), ("Jun", 2013),
-    ])
+    @pytest.mark.parametrize(
+        "monat, erwartet_jahr",
+        [
+            ("Jul", 2012),
+            ("Aug", 2012),
+            ("Sep", 2012),
+            ("Oct", 2012),
+            ("Nov", 2012),
+            ("Dec", 2012),
+            ("Jan", 2013),
+            ("Feb", 2013),
+            ("Mar", 2013),
+            ("Apr", 2013),
+            ("May", 2013),
+            ("Jun", 2013),
+        ],
+    )
     def test_jahr_wird_aus_saison_abgeleitet(self, tmp_path, monat, erwartet_jahr):
         text = f"= L\n▪ Matchday 1\n  Sat {monat} 10\n    15:30  A  v B  1-0\n"
         s = parse_datei(schreibe(tmp_path / "x.txt", text), 2012)
@@ -160,7 +177,7 @@ class TestParseDatum:
         text = "= L\n▪ Matchday 1\n  Sat Sep 1\n    15:30  A  v B  1-0\n"
         s = parse_datei(schreibe(tmp_path / "x.txt", text), 2012)
         assert s[0]["datum"] == pd.Timestamp("2012-09-01")
-        
+
     def test_datum_ist_timestamp(self, spiele):
         assert all(isinstance(s["datum"], pd.Timestamp) for s in spiele)
 
@@ -213,11 +230,7 @@ class TestParseErgebnis:
         assert (spiele[3]["tore_heim"], spiele[3]["tore_auswaerts"]) == (0, 2)
 
     def test_spiel_ohne_ergebnis_wird_uebersprungen(self, tmp_path):
-        text = (
-            "= L\n▪ Matchday 1\n  Sat Aug 25 2012\n"
-            "    15:30  A  v B  1-0\n"
-            "           C  v D\n"
-        )
+        text = "= L\n▪ Matchday 1\n  Sat Aug 25 2012\n    15:30  A  v B  1-0\n           C  v D\n"
         s = parse_datei(schreibe(tmp_path / "x.txt", text), 2012)
         assert len(s) == 1
 
@@ -260,21 +273,28 @@ class TestParseRandfaelle:
 # ergebnis_spalten
 # =============================================================================
 def mini_df(tore_heim, tore_ausw):
-    return pd.DataFrame({
-        "heim": ["H"], "auswaerts": ["G"],
-        "tore_heim": [tore_heim], "tore_auswaerts": [tore_ausw],
-    })
+    return pd.DataFrame(
+        {
+            "heim": ["H"],
+            "auswaerts": ["G"],
+            "tore_heim": [tore_heim],
+            "tore_auswaerts": [tore_ausw],
+        }
+    )
 
 
 class TestErgebnisSpalten:
-    @pytest.mark.parametrize("th, ta, ergebnis, sieger, marge, ph, pa", [
-        (2, 1, "Heimsieg", "H", 1, 3, 0),
-        (0, 3, "Auswärtssieg", "G", 3, 0, 3),
-        (1, 1, "Remis", "Remis", 0, 1, 1),
-        (0, 0, "Remis", "Remis", 0, 1, 1),
-        (6, 0, "Heimsieg", "H", 6, 3, 0),
-        (0, 1, "Auswärtssieg", "G", 1, 0, 3),
-    ])
+    @pytest.mark.parametrize(
+        "th, ta, ergebnis, sieger, marge, ph, pa",
+        [
+            (2, 1, "Heimsieg", "H", 1, 3, 0),
+            (0, 3, "Auswärtssieg", "G", 3, 0, 3),
+            (1, 1, "Remis", "Remis", 0, 1, 1),
+            (0, 0, "Remis", "Remis", 0, 1, 1),
+            (6, 0, "Heimsieg", "H", 6, 3, 0),
+            (0, 1, "Auswärtssieg", "G", 1, 0, 3),
+        ],
+    )
     def test_alle_ergebnisarten(self, th, ta, ergebnis, sieger, marge, ph, pa):
         r = ergebnis_spalten(mini_df(th, ta)).iloc[0]
         assert r["ergebnis"] == ergebnis
@@ -285,18 +305,30 @@ class TestErgebnisSpalten:
         assert r["tordifferenz"] == th - ta
 
     def test_punkte_summe_pro_spiel(self):
-        df = ergebnis_spalten(pd.DataFrame({
-            "heim": list("ABC"), "auswaerts": list("DEF"),
-            "tore_heim": [2, 1, 0], "tore_auswaerts": [0, 1, 4],
-        }))
+        df = ergebnis_spalten(
+            pd.DataFrame(
+                {
+                    "heim": list("ABC"),
+                    "auswaerts": list("DEF"),
+                    "tore_heim": [2, 1, 0],
+                    "tore_auswaerts": [0, 1, 4],
+                }
+            )
+        )
         # Sieg = 3 Punkte gesamt, Remis = 2 Punkte gesamt
         assert list(df["punkte_heim"] + df["punkte_auswaerts"]) == [3, 2, 3]
 
     def test_siegmarge_nie_negativ(self):
-        df = ergebnis_spalten(pd.DataFrame({
-            "heim": list("AB"), "auswaerts": list("CD"),
-            "tore_heim": [0, 5], "tore_auswaerts": [5, 0],
-        }))
+        df = ergebnis_spalten(
+            pd.DataFrame(
+                {
+                    "heim": list("AB"),
+                    "auswaerts": list("CD"),
+                    "tore_heim": [0, 5],
+                    "tore_auswaerts": [5, 0],
+                }
+            )
+        )
         assert (df["siegmarge"] >= 0).all()
 
 
@@ -350,8 +382,14 @@ class TestLadeDaten:
 
     def test_ergebnisspalten_vorhanden(self, datenordner):
         df1, _, _ = lade_daten(datenordner)
-        for spalte in ["ergebnis", "sieger", "siegmarge", "tordifferenz",
-                       "punkte_heim", "punkte_auswaerts"]:
+        for spalte in [
+            "ergebnis",
+            "sieger",
+            "siegmarge",
+            "tordifferenz",
+            "punkte_heim",
+            "punkte_auswaerts",
+        ]:
             assert spalte in df1.columns
 
     def test_index_ist_fortlaufend(self, datenordner):
@@ -470,12 +508,12 @@ def df_heim():
     """2 Saisons: 2000 mit 4 Spielen, 2001 mit 2 Spielen."""
     zeilen = [
         # jahr, heim, ausw, th, ta
-        (2000, "A", "B", 2, 0),   # Heimsieg
-        (2000, "B", "A", 1, 1),   # Remis
-        (2000, "A", "C", 0, 1),   # Auswärtssieg
-        (2000, "C", "B", 3, 1),   # Heimsieg
-        (2001, "A", "B", 1, 0),   # Heimsieg
-        (2001, "B", "A", 0, 2),   # Auswärtssieg
+        (2000, "A", "B", 2, 0),  # Heimsieg
+        (2000, "B", "A", 1, 1),  # Remis
+        (2000, "A", "C", 0, 1),  # Auswärtssieg
+        (2000, "C", "B", 3, 1),  # Heimsieg
+        (2001, "A", "B", 1, 0),  # Heimsieg
+        (2001, "B", "A", 0, 2),  # Auswärtssieg
     ]
     df = pd.DataFrame(zeilen, columns=["jahr", "heim", "auswaerts", "tore_heim", "tore_auswaerts"])
     return ergebnis_spalten(df)
@@ -507,8 +545,8 @@ class TestHeimvorteilSaison:
 
     def test_punkteschnitt_2000(self, df_heim):
         r = heimvorteil_pro_saison(df_heim).loc[2000]
-        assert r["punkte_heim_schnitt"] == pytest.approx(1.75)   # 3+1+0+3 / 4
-        assert r["punkte_auswaerts_schnitt"] == pytest.approx(1.0)   # 0+1+3+0 / 4
+        assert r["punkte_heim_schnitt"] == pytest.approx(1.75)  # 3+1+0+3 / 4
+        assert r["punkte_auswaerts_schnitt"] == pytest.approx(1.0)  # 0+1+3+0 / 4
         assert r["heimvorteil_punkte"] == pytest.approx(0.75)
 
     def test_heimvorteil_ist_differenz(self, df_heim):
@@ -518,13 +556,20 @@ class TestHeimvorteilSaison:
 
     def test_saison_2001_neutral(self, df_heim):
         r = heimvorteil_pro_saison(df_heim).loc[2001]
-        assert r["heimvorteil_punkte"] == pytest.approx(0.0)   # 1 Heimsieg, 1 Auswärtssieg
+        assert r["heimvorteil_punkte"] == pytest.approx(0.0)  # 1 Heimsieg, 1 Auswärtssieg
 
     def test_negativer_heimvorteil(self):
-        df = ergebnis_spalten(pd.DataFrame({
-            "jahr": [2000, 2000], "heim": ["A", "B"], "auswaerts": ["B", "A"],
-            "tore_heim": [0, 0], "tore_auswaerts": [2, 1],
-        }))
+        df = ergebnis_spalten(
+            pd.DataFrame(
+                {
+                    "jahr": [2000, 2000],
+                    "heim": ["A", "B"],
+                    "auswaerts": ["B", "A"],
+                    "tore_heim": [0, 0],
+                    "tore_auswaerts": [2, 1],
+                }
+            )
+        )
         r = heimvorteil_pro_saison(df).loc[2000]
         assert r["heimvorteil_punkte"] < 0 and r["heimvorteil_tore"] < 0
 
@@ -537,10 +582,16 @@ class TestHeimvorteilSaison:
 
     def test_alle_erwarteten_spalten(self, df_heim):
         erwartet = {
-            "spiele", "heimsiegquote", "remisquote", "auswaertssiegquote",
-            "tore_heim_schnitt", "tore_auswaerts_schnitt",
-            "punkte_heim_schnitt", "punkte_auswaerts_schnitt",
-            "heimvorteil_tore", "heimvorteil_punkte",
+            "spiele",
+            "heimsiegquote",
+            "remisquote",
+            "auswaertssiegquote",
+            "tore_heim_schnitt",
+            "tore_auswaerts_schnitt",
+            "punkte_heim_schnitt",
+            "punkte_auswaerts_schnitt",
+            "heimvorteil_tore",
+            "heimvorteil_punkte",
         }
         assert erwartet <= set(heimvorteil_pro_saison(df_heim).columns)
 
@@ -574,10 +625,17 @@ class TestHeimvorteilTeam:
         assert list(werte) == sorted(werte, reverse=True)
 
     def test_team_mit_nur_heimspielen_fehlt(self):
-        df = ergebnis_spalten(pd.DataFrame({
-            "jahr": [2000], "heim": ["A"], "auswaerts": ["B"],
-            "tore_heim": [1], "tore_auswaerts": [0],
-        }))
+        df = ergebnis_spalten(
+            pd.DataFrame(
+                {
+                    "jahr": [2000],
+                    "heim": ["A"],
+                    "auswaerts": ["B"],
+                    "tore_heim": [1],
+                    "tore_auswaerts": [0],
+                }
+            )
+        )
         assert heimvorteil_pro_team(df).empty
 
     def test_leerer_dataframe(self):
@@ -600,8 +658,8 @@ class TestIntegration:
     def test_ergebnisverteilung(self, df1):
         # Heimsiege: Dortmund 2-1, Gladbach 2-1, Frankfurt 2-1
         assert (df1["ergebnis"] == "Heimsieg").sum() == 3
-        assert (df1["ergebnis"] == "Remis").sum() == 2          # 1-1, 0-0
-        assert (df1["ergebnis"] == "Auswärtssieg").sum() == 2   # 0-2, 0-3
+        assert (df1["ergebnis"] == "Remis").sum() == 2  # 1-1, 0-0
+        assert (df1["ergebnis"] == "Auswärtssieg").sum() == 2  # 0-2, 0-3
 
     def test_hoechster_sieg(self, df1):
         top = df1.loc[df1["siegmarge"].idxmax()]

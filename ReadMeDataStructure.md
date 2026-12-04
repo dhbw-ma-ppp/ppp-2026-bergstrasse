@@ -121,8 +121,8 @@ df1, df2, df3 = lade_daten("daten")
 Der Heimvorteil wird als Differenz zwischen Heim- und Auswärtsleistung berechnet. Positive Werte bedeuten, dass Heimteams im Schnitt besser abschneiden.
 
 ```python
-heimvorteil_pro_saison(df1)   # Entwicklung über die Jahre
-heimvorteil_pro_team(df1)     # Heimvorteil je Verein
+heimvorteil_pro_saison(df1)  # Entwicklung über die Jahre
+heimvorteil_pro_team(df1)  # Heimvorteil je Verein
 ```
 
 | Kennzahl             | Berechnung                            |
