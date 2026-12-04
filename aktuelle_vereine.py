@@ -1,31 +1,69 @@
 """Offizielle Tabellennamen der Saison 2026/27, Stand 04.12.2026."""
+
 import re
 import unicodedata
 
 AKTUELLE_LIGEN = {
     "1": [
-        "1. FC Köln", "1. FC Union Berlin", "1. FSV Mainz 05",
-        "Bayer 04 Leverkusen", "Borussia Dortmund", "Borussia Mönchengladbach",
-        "Eintracht Frankfurt", "FC Augsburg", "FC Bayern München",
-        "FC Schalke 04", "Hamburger SV", "RB Leipzig", "SC Paderborn 07",
-        "Sport-Club Freiburg", "SV Elversberg", "SV Werder Bremen",
-        "TSG Hoffenheim", "VfB Stuttgart",
+        "1. FC Köln",
+        "1. FC Union Berlin",
+        "1. FSV Mainz 05",
+        "Bayer 04 Leverkusen",
+        "Borussia Dortmund",
+        "Borussia Mönchengladbach",
+        "Eintracht Frankfurt",
+        "FC Augsburg",
+        "FC Bayern München",
+        "FC Schalke 04",
+        "Hamburger SV",
+        "RB Leipzig",
+        "SC Paderborn 07",
+        "Sport-Club Freiburg",
+        "SV Elversberg",
+        "SV Werder Bremen",
+        "TSG Hoffenheim",
+        "VfB Stuttgart",
     ],
     "2": [
-        "1. FC Heidenheim 1846", "1. FC Kaiserslautern", "1. FC Magdeburg",
-        "1. FC Nürnberg", "DSC Arminia Bielefeld", "Eintracht Braunschweig",
-        "FC Energie Cottbus", "FC St. Pauli", "Hannover 96", "Hertha BSC",
-        "Holstein Kiel", "Karlsruher SC", "SG Dynamo Dresden",
-        "SpVgg Greuther Fürth", "SV Darmstadt 98", "VfL Bochum 1848",
-        "VfL Osnabrück", "VfL Wolfsburg",
+        "1. FC Heidenheim 1846",
+        "1. FC Kaiserslautern",
+        "1. FC Magdeburg",
+        "1. FC Nürnberg",
+        "DSC Arminia Bielefeld",
+        "Eintracht Braunschweig",
+        "FC Energie Cottbus",
+        "FC St. Pauli",
+        "Hannover 96",
+        "Hertha BSC",
+        "Holstein Kiel",
+        "Karlsruher SC",
+        "SG Dynamo Dresden",
+        "SpVgg Greuther Fürth",
+        "SV Darmstadt 98",
+        "VfL Bochum 1848",
+        "VfL Osnabrück",
+        "VfL Wolfsburg",
     ],
     "3": [
-        "1. FC Saarbrücken", "Alemannia Aachen", "FC Ingolstadt",
-        "FC Viktoria Köln", "FC Würzburger Kickers", "Fortuna Düsseldorf",
-        "Fortuna Köln", "Hansa Rostock", "Jahn Regensburg", "MSV Duisburg",
-        "Preußen Münster", "Rot-Weiss Essen", "SC Verl",
-        "SG Sonnenhof Großaspach", "SV Meppen", "SV Waldhof Mannheim",
-        "SV Wehen Wiesbaden", "TSG Hoffenheim II", "TSV Havelse",
+        "1. FC Saarbrücken",
+        "Alemannia Aachen",
+        "FC Ingolstadt",
+        "FC Viktoria Köln",
+        "FC Würzburger Kickers",
+        "Fortuna Düsseldorf",
+        "Fortuna Köln",
+        "Hansa Rostock",
+        "Jahn Regensburg",
+        "MSV Duisburg",
+        "Preußen Münster",
+        "Rot-Weiss Essen",
+        "SC Verl",
+        "SG Sonnenhof Großaspach",
+        "SV Meppen",
+        "SV Waldhof Mannheim",
+        "SV Wehen Wiesbaden",
+        "TSG Hoffenheim II",
+        "TSV Havelse",
         "VfB Stuttgart II",
     ],
 }
@@ -43,7 +81,11 @@ ALIAS = {
     "1. FC Union Berlin": ["Union Berlin"],
     "1. FSV Mainz 05": ["FSV Mainz 05", "Mainz 05"],
     "SC Paderborn 07": ["SC Paderborn", "Paderborn"],
-    "Borussia Mönchengladbach": ["Borussia M'gladbach", "Borussia M Gladbach", "Bor. Mönchengladbach"],
+    "Borussia Mönchengladbach": [
+        "Borussia M'gladbach",
+        "Borussia M Gladbach",
+        "Bor. Mönchengladbach",
+    ],
     "1. FC Heidenheim 1846": ["1. FC Heidenheim", "FC Heidenheim", "Heidenheim"],
     "1. FC Kaiserslautern": ["FC Kaiserslautern", "Kaiserslautern"],
     "1. FC Magdeburg": ["FC Magdeburg", "Magdeburg"],
@@ -68,14 +110,21 @@ ALIAS = {
     "Rot-Weiss Essen": ["Rot-Weiß Essen", "Rot Weiss Essen"],
     "SV Waldhof Mannheim": ["Waldhof Mannheim", "SV Waldhof Mannheim 07"],
     "SV Wehen Wiesbaden": ["Wehen Wiesbaden"],
-    "TSG Hoffenheim II": ["TSG 1899 Hoffenheim II", "1899 Hoffenheim II", "Hoffenheim II", "TSG Hoffenheim U23"],
+    "TSG Hoffenheim II": [
+        "TSG 1899 Hoffenheim II",
+        "1899 Hoffenheim II",
+        "Hoffenheim II",
+        "TSG Hoffenheim U23",
+    ],
     "VfB Stuttgart II": ["VfB Stuttgart U23", "VfB Stuttgart 1893 II"],
 }
+
 
 def schluessel(name):
     name = unicodedata.normalize("NFKC", str(name)).casefold()
     name = name.translate(str.maketrans({"ä": "ae", "ö": "oe", "ü": "ue"}))
     return re.sub(r"[^a-z0-9]", "", name)
+
 
 INDEX = {}
 for vereine in AKTUELLE_LIGEN.values():
