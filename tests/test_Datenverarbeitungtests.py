@@ -12,7 +12,7 @@ import pandas as pd
 import pytest
 
 sys.path.insert(0, str(Path(__file__).parent))
-from DatenSammlung.Datenverarbeitung import (
+from lade_daten import (
     ergebnis_spalten,
     heimvorteil_pro_saison,
     heimvorteil_pro_team,
