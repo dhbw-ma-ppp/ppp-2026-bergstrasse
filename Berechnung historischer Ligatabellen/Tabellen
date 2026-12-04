@@ -1,9 +1,17 @@
 import pandas as pd
 import re
+import sys
+from pathlib import Path
 
-from DatenSammlung import Datenverarbeitung
+PROJEKT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(PROJEKT))
 
-df1, df2, df3 = Datenverarbeitung.df1, Datenverarbeitung.df2, Datenverarbeitung.df3
+from DatenSammlung import Datenverarbeitung  # noqa: E402
+
+HAUPTORDNER = PROJEKT / "DatenSammlung" / "deutschland"
+
+df1, df2, df3 = Datenverarbeitung.lade_daten(HAUPTORDNER)
+print(len(df1), len(df2), len(df3))
 # ==========================================
 # 1. Ligatabelle berechnen
 # ==========================================
