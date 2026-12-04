@@ -11,7 +11,8 @@ from urllib.parse import urlsplit
 
 import pandas as pd
 from DatenSammlung.Datenverarbeitung import lade_daten, HAUPTORDNER
-from Elomodell import EloModell, wahrscheinlichkeiten, norm, als_spiele, GENERATIONEN
+from EloModell import EloModell, wahrscheinlichkeiten, als_spiele, GENERATIONEN
+from aktuelle_vereine import verein_normalisieren, aktuelle_teams
 
 INTERFACE = Path(__file__).resolve().parent / "Interface"
 # True: gewichtete Spielsimulation. False: immer das wahrscheinlichste Ergebnis.
@@ -22,19 +23,17 @@ ERGEBNISSE = ("heim", "remis", "auswaerts")
 def vorbereiten(datenordner, generationen):
     """Historische Daten aller drei Ligen einmal beim Start trainieren."""
     dfs = lade_daten(datenordner)
-    teile, teams = [], {}
+    teile = []
     for liga, df in enumerate(dfs, 1):
         if df.empty:
-            teams[str(liga)] = []
             continue
         df = df.dropna(subset=["heim", "auswaerts", "tore_heim", "tore_auswaerts", "datum"]).copy()
-        df["heim"] = df["heim"].map(norm)
-        df["auswaerts"] = df["auswaerts"].map(norm)
+        df["heim"] = df["heim"].map(verein_normalisieren)
+        df["auswaerts"] = df["auswaerts"].map(verein_normalisieren)
         df = df[(df["heim"] != df["auswaerts"]) & (df["heim"] != "") & (df["auswaerts"] != "")]
         df = df.drop_duplicates(
             subset=["jahr", "datum", "heim", "auswaerts", "tore_heim", "tore_auswaerts"]
         )
-        teams[str(liga)] = sorted(set(df["heim"]) | set(df["auswaerts"]), key=str.casefold)
         if not df.empty:
             teile.append(df)
     if not teile:
@@ -48,7 +47,7 @@ def vorbereiten(datenordner, generationen):
         statistik = modell.eine_generation(spiele)
         print(f"Training {i + 1}/{generationen}: {statistik['acc']:.1%}", flush=True)
     print(f"{len(spiele)} Spiele | {len(modell.ratings)} Teams trainiert.")
-    return modell, teams
+    return modell, aktuelle_teams(modell.ratings)
 
 
 class API(SimpleHTTPRequestHandler):
