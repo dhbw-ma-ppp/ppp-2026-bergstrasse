@@ -2,7 +2,7 @@ from pathlib import Path
 import re
 import pandas as pd
 
-HAUPTORDNER = Path("daten")   # <- Pfad zum Hauptordner anpassen
+HAUPTORDNER = Path("deutschland")   # <- Pfad zum Hauptordner anpassen
 TYPEN = ("1", "2", "3")
 
 # --- Muster für die Zeilen der TXT-Dateien ---------------------------------
