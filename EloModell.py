@@ -25,22 +25,25 @@ from DatenSammlung.Datenverarbeitung import lade_daten, HAUPTORDNER  # eigenes E
 # ============================================================
 # EINSTELLUNGEN
 # ============================================================
-GENERATIONEN = 20            # Standard-n (beim Training kann ein anderes n eingegeben werden)
-DATEN_ORDNER = HAUPTORDNER   # Standard aus lade_daten.py; bei Bedarf eigenen Pfad eintragen
-DATEI_TYPEN = [1]            # welche Dateitypen genutzt werden: 1, 2 und/oder 3
+GENERATIONEN = 20  # Standard-n (beim Training kann ein anderes n eingegeben werden)
+DATEN_ORDNER = HAUPTORDNER  # Standard aus lade_daten.py; bei Bedarf eigenen Pfad eintragen
+DATEI_TYPEN = [1]  # welche Dateitypen genutzt werden: 1, 2 und/oder 3
 ELO_DATEI = Path(__file__).resolve().parent / "elo_modell.json"
 
-TRAIN_JAHRE = 3             # nur die letzten n Saisons zum Training nutzen (None = alle Saisons)
-NEUESTE_AUSLASSEN = 1        # so viele neueste Saisons (Ordner) NICHT trainieren; sie dienen stattdessen als Test (0 = keine auslassen)
-TRAIN_ANTEIL = 1.0           # 1.0 = alle Daten fürs Training; sonst Rest = Testdaten (die neuesten)
+TRAIN_JAHRE = 3  # nur die letzten n Saisons zum Training nutzen (None = alle Saisons)
+NEUESTE_AUSLASSEN = 1  # so viele neueste Saisons (Ordner) NICHT trainieren; sie dienen stattdessen als Test (0 = keine auslassen)
+TRAIN_ANTEIL = 1.0  # 1.0 = alle Daten fürs Training; sonst Rest = Testdaten (die neuesten)
 
-DATENBASIS = [TRAIN_JAHRE, NEUESTE_AUSLASSEN]  # wird im Modell gespeichert, um Änderungen zu erkennen
+DATENBASIS = [
+    TRAIN_JAHRE,
+    NEUESTE_AUSLASSEN,
+]  # wird im Modell gespeichert, um Änderungen zu erkennen
 
 START_ELO = 1500.0
-K = 24.0                     # konstante Lernrate (kein Zerfall)
-TOR_MARGE = True             # höhere Siege verändern Elo stärker
-START_HEIMVORTEIL = 60.0     # in Elo-Punkten, wird mitgelernt
-START_REMIS_PARAM = 0.9      # Remis-Neigung (Davidson-Modell), wird mitgelernt
+K = 24.0  # konstante Lernrate (kein Zerfall)
+TOR_MARGE = True  # höhere Siege verändern Elo stärker
+START_HEIMVORTEIL = 60.0  # in Elo-Punkten, wird mitgelernt
+START_REMIS_PARAM = 0.9  # Remis-Neigung (Davidson-Modell), wird mitgelernt
 
 
 # ============================================================
@@ -85,16 +88,17 @@ class Statistik:
     def add(self, p, idx):
         self.n += 1
         self.loss += -math.log(max(p[idx], 1e-12))
-        self.richtig += (max(range(3), key=lambda i: p[i]) == idx)
+        self.richtig += max(range(3), key=lambda i: p[i]) == idx
         if idx != 1:  # nur Spiele mit Sieger: wurde der richtige Sieger vorhergesagt?
             self.n_sieg += 1
-            self.richtig_sieg += ((p[0] > p[2]) == (idx == 0))
+            self.richtig_sieg += (p[0] > p[2]) == (idx == 0)
 
     def ergebnis(self):
         return {
             "loss": self.loss / max(self.n, 1),
-            "acc": self.richtig / max(self.n, 1),                 # Sieg/Remis/Niederlage getroffen
-            "acc_sieger": self.richtig_sieg / max(self.n_sieg, 1),  # richtiger Sieger (ohne Remis-Spiele)
+            "acc": self.richtig / max(self.n, 1),  # Sieg/Remis/Niederlage getroffen
+            "acc_sieger": self.richtig_sieg
+            / max(self.n_sieg, 1),  # richtiger Sieger (ohne Remis-Spiele)
         }
 
 
@@ -122,7 +126,9 @@ class EloModell:
                     "verlauf": self.verlauf,
                     "datenbasis": self.datenbasis,
                 },
-                f, ensure_ascii=False, indent=2,
+                f,
+                ensure_ascii=False,
+                indent=2,
             )
 
     @classmethod
@@ -142,8 +148,8 @@ class EloModell:
     # ---------- Training ----------
     def update_spiel(self, heim, ausw, tg_h, tg_a, p, idx):
         """Aktualisiert die Elo-Werte nach einem Spiel. Gibt (tatsächlich, erwartet) aus Heimsicht zurück."""
-        s_ = (1.0, 0.5, 0.0)[idx]             # tatsächliches Ergebnis (Heimsicht)
-        e = p[0] + 0.5 * p[1]                 # erwartetes Ergebnis
+        s_ = (1.0, 0.5, 0.0)[idx]  # tatsächliches Ergebnis (Heimsicht)
+        e = p[0] + 0.5 * p[1]  # erwartetes Ergebnis
         mult = 1.0 + math.log(1 + abs(tg_h - tg_a)) if TOR_MARGE else 1.0
         delta = K * mult * (s_ - e)
         self.ratings[heim] = self.rating(heim) + delta
@@ -169,7 +175,7 @@ class EloModell:
 
             summe_s += s_
             summe_e += e
-            summe_remis_tats += (idx == 1)
+            summe_remis_tats += idx == 1
             summe_remis_pred += p[1]
 
         # Heimvorteil und Remis-Parameter an die Daten angleichen (gedämpft)
@@ -187,7 +193,9 @@ class EloModell:
     def evaluieren(self, spiele):
         stat = Statistik()
         for heim, ausw, tg_h, tg_a in spiele:
-            p = wahrscheinlichkeiten(self.rating(heim), self.rating(ausw), self.heimvorteil, self.nu)
+            p = wahrscheinlichkeiten(
+                self.rating(heim), self.rating(ausw), self.heimvorteil, self.nu
+            )
             stat.add(p, ergebnis_index(tg_h, tg_a))
         return stat.ergebnis()
 
@@ -204,7 +212,9 @@ def lade_df():
         raise SystemExit("Keine Daten gefunden – Ordner/Dateityp prüfen.")
     df = pd.concat(teile, ignore_index=True)
     df = df.dropna(subset=["tore_heim", "tore_auswaerts", "datum"])
-    df = df.sort_values(["datum", "spieltag", "uhrzeit"], kind="stable", na_position="last").reset_index(drop=True)
+    df = df.sort_values(
+        ["datum", "spieltag", "uhrzeit"], kind="stable", na_position="last"
+    ).reset_index(drop=True)
     df["heim"] = df["heim"].map(norm)
     df["auswaerts"] = df["auswaerts"].map(norm)
     return df
@@ -261,20 +271,32 @@ def frage_generationen():
 
 def trainieren(modell):
     if modell.ratings and modell.datenbasis != DATENBASIS:
-        print("\nHinweis: Das gespeicherte Modell wurde mit einer anderen Datenmenge trainiert "
-              "– es wird neu begonnen.")
+        print(
+            "\nHinweis: Das gespeicherte Modell wurde mit einer anderen Datenmenge trainiert "
+            "– es wird neu begonnen."
+        )
         modell.__init__()
     train, test, jahre, test_jahre = lade_spiele()
     if not train:
-        raise SystemExit("Keine Trainingsspiele – zu wenige Saisons vorhanden oder zu viele ausgelassen.")
+        raise SystemExit(
+            "Keine Trainingsspiele – zu wenige Saisons vorhanden oder zu viele ausgelassen."
+        )
     n = frage_generationen()
-    print(f"\nDatenbasis: Saisons {jahre[0]} bis {jahre[-1]}" if jahre else "\nKeine Saisons gefunden.")
+    print(
+        f"\nDatenbasis: Saisons {jahre[0]} bis {jahre[-1]}"
+        if jahre
+        else "\nKeine Saisons gefunden."
+    )
     if test_jahre:
-        bereich = str(test_jahre[0]) if len(test_jahre) == 1 else f"{test_jahre[0]} bis {test_jahre[-1]}"
+        bereich = (
+            str(test_jahre[0]) if len(test_jahre) == 1 else f"{test_jahre[0]} bis {test_jahre[-1]}"
+        )
         print(f"Nicht trainiert, nur als Test: Saison {bereich}")
     print(f"Training: {len(train)} Spiele | Test: {len(test)} Spiele")
-    print(f"Starte bei Generation {modell.generationen_gesamt}, trainiere {n} weitere "
-          f"(Strg+C stoppt und speichert).\n")
+    print(
+        f"Starte bei Generation {modell.generationen_gesamt}, trainiere {n} weitere "
+        f"(Strg+C stoppt und speichert).\n"
+    )
 
     kopf = f"{'Gen':>5} | {'Train-Loss':>10} {'Treffer':>8} {'Sieger':>8}"
     if test:
@@ -286,8 +308,10 @@ def trainieren(modell):
     try:
         for _ in range(n):
             tr = modell.eine_generation(train)
-            eintrag = {"generation": modell.generationen_gesamt,
-                       "train": {k: round(v, 4) for k, v in tr.items()}}
+            eintrag = {
+                "generation": modell.generationen_gesamt,
+                "train": {k: round(v, 4) for k, v in tr.items()},
+            }
             zeile = f"{modell.generationen_gesamt:>5} | {tr['loss']:>10.4f} {tr['acc']:>8.1%} {tr['acc_sieger']:>8.1%}"
             if test:
                 te = modell.evaluieren(test)
@@ -300,16 +324,22 @@ def trainieren(modell):
     except KeyboardInterrupt:
         print("\nAbgebrochen – bisheriger Stand ist gespeichert.")
 
-    print("\nTreffer = Heimsieg/Remis/Auswärtssieg richtig; Sieger = richtiger Sieger in Spielen ohne Remis.")
+    print(
+        "\nTreffer = Heimsieg/Remis/Auswärtssieg richtig; Sieger = richtiger Sieger in Spielen ohne Remis."
+    )
     if test:
         basis = sum(ergebnis_index(h, a) == 0 for _, _, h, a in test) / len(test)
         print(f"Referenz Test (immer Heimsieg tippen): {basis:.1%}")
     else:
-        print("Hinweis: Die Train-Werte werden vor dem Update jedes Spiels berechnet. Ab Generation 2 kennt "
-              "das Modell die Spiele aber schon aus früheren Durchläufen, die Werte sind dann zu optimistisch.")
+        print(
+            "Hinweis: Die Train-Werte werden vor dem Update jedes Spiels berechnet. Ab Generation 2 kennt "
+            "das Modell die Spiele aber schon aus früheren Durchläufen, die Werte sind dann zu optimistisch."
+        )
     modell.speichern()
-    print(f"Elo-Werte gespeichert in '{ELO_DATEI}' ({len(modell.ratings)} Teams, "
-          f"{modell.generationen_gesamt} Generationen gesamt).")
+    print(
+        f"Elo-Werte gespeichert in '{ELO_DATEI}' ({len(modell.ratings)} Teams, "
+        f"{modell.generationen_gesamt} Generationen gesamt)."
+    )
 
 
 def team_finden(eingabe, modell):
@@ -332,10 +362,14 @@ def vorhersagen(modell):
     if not modell.ratings:
         print("Kein trainiertes Modell vorhanden – bitte zuerst trainieren.")
         return
-    print(f"\nModell geladen: {len(modell.ratings)} Teams, {modell.generationen_gesamt} Generationen.")
+    print(
+        f"\nModell geladen: {len(modell.ratings)} Teams, {modell.generationen_gesamt} Generationen."
+    )
     if modell.datenbasis != DATENBASIS:
-        print("Hinweis: Das Modell wurde mit einer anderen Datenmenge trainiert als jetzt eingestellt – "
-              "bitte neu trainieren (Option 1).")
+        print(
+            "Hinweis: Das Modell wurde mit einer anderen Datenmenge trainiert als jetzt eingestellt – "
+            "bitte neu trainieren (Option 1)."
+        )
     print("Leere Eingabe beendet die Vorhersage.\n")
     while True:
         h = input("Heimteam: ").strip()
@@ -347,8 +381,12 @@ def vorhersagen(modell):
         heim, ausw = team_finden(h, modell), team_finden(a, modell)
         if not heim or not ausw:
             continue
-        p = wahrscheinlichkeiten(modell.rating(heim), modell.rating(ausw), modell.heimvorteil, modell.nu)
-        print(f"\n  {heim} (Elo {modell.rating(heim):.0f})  vs  {ausw} (Elo {modell.rating(ausw):.0f})")
+        p = wahrscheinlichkeiten(
+            modell.rating(heim), modell.rating(ausw), modell.heimvorteil, modell.nu
+        )
+        print(
+            f"\n  {heim} (Elo {modell.rating(heim):.0f})  vs  {ausw} (Elo {modell.rating(ausw):.0f})"
+        )
         print(f"  Sieg {heim}: {p[0]:.1%}")
         print(f"  Remis: {p[1]:.1%}")
         print(f"  Sieg {ausw}: {p[2]:.1%}\n")
@@ -389,34 +427,66 @@ def saison_auswerten():
     summe_ph = summe_pd = 0.0
 
     def team(name):
-        return teams.setdefault(name, {"spiele": 0, "pkt": 0, "erw": 0.0, "tordiff": 0,
-                                       "treffer": 0, "start": modell.rating(name)})
+        return teams.setdefault(
+            name,
+            {
+                "spiele": 0,
+                "pkt": 0,
+                "erw": 0.0,
+                "tordiff": 0,
+                "treffer": 0,
+                "start": modell.rating(name),
+            },
+        )
 
     for heim, ausw, tg_h, tg_a in saison:
         th, ta = team(heim), team(ausw)
-        p = wahrscheinlichkeiten(modell.rating(heim), modell.rating(ausw), modell.heimvorteil, modell.nu)
+        p = wahrscheinlichkeiten(
+            modell.rating(heim), modell.rating(ausw), modell.heimvorteil, modell.nu
+        )
         idx = ergebnis_index(tg_h, tg_a)
         gesamt.add(p, idx)
         treffer = int(max(range(3), key=lambda i: p[i]) == idx)
 
         pkt_h, pkt_a = ((3, 0), (1, 1), (0, 3))[idx]
-        th["spiele"] += 1; ta["spiele"] += 1
-        th["pkt"] += pkt_h; ta["pkt"] += pkt_a
-        th["erw"] += 3 * p[0] + p[1]; ta["erw"] += 3 * p[2] + p[1]
-        th["tordiff"] += tg_h - tg_a; ta["tordiff"] += tg_a - tg_h
-        th["treffer"] += treffer; ta["treffer"] += treffer
+        th["spiele"] += 1
+        ta["spiele"] += 1
+        th["pkt"] += pkt_h
+        ta["pkt"] += pkt_a
+        th["erw"] += 3 * p[0] + p[1]
+        ta["erw"] += 3 * p[2] + p[1]
+        th["tordiff"] += tg_h - tg_a
+        ta["tordiff"] += tg_a - tg_h
+        th["treffer"] += treffer
+        ta["treffer"] += treffer
 
-        heimsiege += (idx == 0); remis += (idx == 1); tore += tg_h + tg_a
-        summe_ph += p[0]; summe_pd += p[1]
+        heimsiege += idx == 0
+        remis += idx == 1
+        tore += tg_h + tg_a
+        summe_ph += p[0]
+        summe_pd += p[1]
         modell.update_spiel(heim, ausw, tg_h, tg_a, p, idx)  # erst nach der Vorhersage lernen
 
-    tab = pd.DataFrame(
-        [{"Team": name, "Spiele": d["spiele"], "Punkte": d["pkt"], "Tordiff": d["tordiff"],
-          "Erw. Punkte": round(d["erw"], 1), "Diff": round(d["pkt"] - d["erw"], 1),
-          "Elo Start": round(d["start"]), "Elo Ende": round(modell.rating(name)),
-          "Treffer": f"{d['treffer'] / d['spiele']:.0%}"}
-         for name, d in teams.items()]
-    ).sort_values(["Punkte", "Tordiff"], ascending=False).reset_index(drop=True)
+    tab = (
+        pd.DataFrame(
+            [
+                {
+                    "Team": name,
+                    "Spiele": d["spiele"],
+                    "Punkte": d["pkt"],
+                    "Tordiff": d["tordiff"],
+                    "Erw. Punkte": round(d["erw"], 1),
+                    "Diff": round(d["pkt"] - d["erw"], 1),
+                    "Elo Start": round(d["start"]),
+                    "Elo Ende": round(modell.rating(name)),
+                    "Treffer": f"{d['treffer'] / d['spiele']:.0%}",
+                }
+                for name, d in teams.items()
+            ]
+        )
+        .sort_values(["Punkte", "Tordiff"], ascending=False)
+        .reset_index(drop=True)
+    )
     tab.insert(0, "Rang", range(1, len(tab) + 1))
     tab["Rang Elo"] = tab["Erw. Punkte"].rank(ascending=False, method="min").astype(int)
 
@@ -424,22 +494,34 @@ def saison_auswerten():
     ns = max(gesamt.n, 1)
     label = f"{jahr}/{str(jahr + 1)[2:]}"
     print(f"\n=== Saison {label} ===")
-    saisons = f"Saisons {vorher_jahre[0]} bis {vorher_jahre[-1]}" if vorher_jahre else "keine früheren Saisons"
-    print(f"Vorlauf: {len(vorher)} Spiele ({saisons}), {n if vorher else 0} Generationen"
-          f" | Teams ohne Vorgeschichte (starten bei {START_ELO:.0f}): {len(set(teams) - vorher_teams)}")
+    saisons = (
+        f"Saisons {vorher_jahre[0]} bis {vorher_jahre[-1]}"
+        if vorher_jahre
+        else "keine früheren Saisons"
+    )
+    print(
+        f"Vorlauf: {len(vorher)} Spiele ({saisons}), {n if vorher else 0} Generationen"
+        f" | Teams ohne Vorgeschichte (starten bei {START_ELO:.0f}): {len(set(teams) - vorher_teams)}"
+    )
     print(f"Spiele: {gesamt.n} | Teams: {len(teams)} | Ø Tore pro Spiel: {tore / ns:.2f}")
-    print(f"Treffer (Heimsieg/Remis/Auswärtssieg): {erg['acc']:.1%}   (immer Heimsieg tippen: {heimsiege / ns:.1%})")
+    print(
+        f"Treffer (Heimsieg/Remis/Auswärtssieg): {erg['acc']:.1%}   (immer Heimsieg tippen: {heimsiege / ns:.1%})"
+    )
     print(f"Sieger-Treffer (Spiele ohne Remis):     {erg['acc_sieger']:.1%}")
     print(f"Log-Loss: {erg['loss']:.4f}")
     print(f"Heimsiegquote: real {heimsiege / ns:.1%} | Modell {summe_ph / ns:.1%}")
     print(f"Remisquote:    real {remis / ns:.1%} | Modell {summe_pd / ns:.1%}")
     korr = tab["Rang"].corr(tab["Rang Elo"])
     abw = (tab["Rang"] - tab["Rang Elo"]).abs().mean()
-    print(f"Tabelle: Rangkorrelation Elo-Erwartung vs. Realität {korr:.2f} | Ø Rangabweichung {abw:.1f} Plätze\n")
+    print(
+        f"Tabelle: Rangkorrelation Elo-Erwartung vs. Realität {korr:.2f} | Ø Rangabweichung {abw:.1f} Plätze\n"
+    )
 
     print(tab.to_string(index=False))
-    print("\nErw. Punkte = Summe der vor jedem Spiel erwarteten Punkte; Diff = Punkte minus Erwartung "
-          "(positiv = besser als erwartet). Rang Elo = Tabellenplatz nach erwarteten Punkten.")
+    print(
+        "\nErw. Punkte = Summe der vor jedem Spiel erwarteten Punkte; Diff = Punkte minus Erwartung "
+        "(positiv = besser als erwartet). Rang Elo = Tabellenplatz nach erwarteten Punkten."
+    )
 
     csv = Path(__file__).resolve().parent / f"saison_{jahr}_statistik.csv"
     tab.to_csv(csv, index=False, encoding="utf-8-sig")
