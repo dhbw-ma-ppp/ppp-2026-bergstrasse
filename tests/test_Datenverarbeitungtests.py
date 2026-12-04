@@ -675,3 +675,139 @@ class TestIntegration:
 
     def test_keine_selbstduelle(self, df1):
         assert (df1["heim"] != df1["auswaerts"]).all()
+
+
+# =============================================================================
+# Format B (Saison 2025/26): "Heim  2-1 (1-0)  Auswärts" mit Torschützenzeilen
+# =============================================================================
+BEISPIEL_B = """\
+= Germany | Bundesliga 2025/26
+
+# Dates    Fri Aug 22 2025 - Sat May 16 2026 (267d)
+# Teams    18
+# Matches  306
+
+
+▪ Regular Season - 1
+Fri Aug 22 2025
+  20:30   FC Bayern München  6-0 (3-0)  RB Leipzig
+                  (Michael OLISE 27', 42', Luis DIAZ 32', Harry KANE 64', 74', 77')
+Sat Aug 23
+  15:30   Heidenheim  1-3 (1-1)  Wolfsburg
+                  (Léo Scienza 29';
+                   Andreas SKOV OLSEN 20', Mattias SVANBERG 66', Mohamed AMOURA 87'(p))
+  15:30   Union Berlin  2-1 (2-0)  VfB Stuttgart
+                  (Ilyas Ansah 18', 45+4';
+                   Tiago Tomás 86')
+  18:30   St. Pauli  3-3 (0-1)  Borussia Dortmund
+                  (Andreas HOUNTONDJI 50', Danel Sinani 86'(p), Eric SMITH 89';
+                   Serhou GUIRASSY 34', Waldemar ANTON 67', Julian BRANDT 74')
+Sun Aug 24
+  17:30   Borussia M'gladbach  0-0 (0-0)  Hamburger SV
+
+▪ Regular Season - 19
+Sun Jan 25
+  17:30   SC Freiburg  2-1 (2-1)  1. FC Köln
+                  (Derry Scherhant 11', Igor MATANOVIC 44';
+                   Max Rosenfelder 10'(og))
+
+▪ Regular Season - 16
+Tue Jan 27
+  20:30   Werder Bremen  0-2 (0-1)  TSG 1899 Hoffenheim
+                  (Alexander PRASS 44', Grischa PROEMEL 54')
+"""
+
+
+@pytest.fixture
+def spiele_b(tmp_path):
+    return parse_datei(schreibe(tmp_path / "2025-26" / "1-bundesliga-full.txt", BEISPIEL_B), 2025)
+
+
+class TestFormatB:
+    def test_anzahl_spiele_ohne_torschuetzenzeilen(self, spiele_b):
+        assert len(spiele_b) == 7
+
+    def test_erstes_spiel(self, spiele_b):
+        s = spiele_b[0]
+        assert (s["heim"], s["auswaerts"]) == ("FC Bayern München", "RB Leipzig")
+        assert (s["tore_heim"], s["tore_auswaerts"]) == (6, 0)
+        assert (s["ht_heim"], s["ht_auswaerts"]) == (3, 0)
+        assert s["datum"] == pd.Timestamp("2025-08-22")
+        assert s["uhrzeit"] == "20:30"
+
+    def test_liga_aus_titel(self, spiele_b):
+        assert spiele_b[0]["liga"] == "Germany | Bundesliga 2025/26"
+
+    def test_spieltag_regular_season(self, spiele_b):
+        assert [s["spieltag"] for s in spiele_b] == [1, 1, 1, 1, 1, 19, 16]
+
+    def test_nachgeholte_spiele_behalten_ihre_spieltagsnummer(self, spiele_b):
+        assert spiele_b[-1]["spieltag"] == 16
+        assert spiele_b[-1]["datum"] == pd.Timestamp("2026-01-27")
+
+    def test_datum_ohne_einrueckung_und_ohne_jahr(self, spiele_b):
+        assert spiele_b[1]["datum"] == pd.Timestamp("2025-08-23")
+        assert spiele_b[5]["datum"] == pd.Timestamp("2026-01-25")
+
+    def test_teamnamen_mit_zahlen_und_apostroph(self, spiele_b):
+        assert spiele_b[4]["heim"] == "Borussia M'gladbach"
+        assert spiele_b[5]["auswaerts"] == "1. FC Köln"
+        assert spiele_b[6]["auswaerts"] == "TSG 1899 Hoffenheim"
+
+    def test_ergebnis_ohne_torschuetzen_nur_mit_ergebnis(self, spiele_b):
+        s = spiele_b[4]
+        assert (s["tore_heim"], s["tore_auswaerts"]) == (0, 0)
+
+    def test_auswaertssieg(self, spiele_b):
+        s = spiele_b[1]
+        assert (s["tore_heim"], s["tore_auswaerts"]) == (1, 3)
+
+    def test_torschuetzen_mit_bindestrich_werden_nicht_als_spiel_gelesen(self, tmp_path):
+        text = (
+            "= L\n▪ Regular Season - 1\nSat Aug 23 2025\n"
+            "  15:30   A  1-0 (1-0)  B\n"
+            "                  (Jean-Luc Dompé 52', Grant-Leon RANOS 90+9')\n"
+        )
+        s = parse_datei(schreibe(tmp_path / "x.txt", text), 2025)
+        assert len(s) == 1
+
+    def test_beide_formate_in_einer_datei(self, tmp_path):
+        text = (
+            "= L\n▪ Matchday 1\n  Sat Aug 25 2012\n"
+            "    15:30  A  v B  1-0 (0-0)\n"
+            "    15:30  C  2-2 (1-1)  D\n"
+        )
+        s = parse_datei(schreibe(tmp_path / "x.txt", text), 2012)
+        assert [(x["heim"], x["auswaerts"]) for x in s] == [("A", "B"), ("C", "D")]
+
+
+class TestFullDateien:
+    def test_full_datei_wird_ignoriert_wenn_normale_existiert(self, tmp_path):
+        d = tmp_path / "daten"
+        schreibe(d / "2025-26" / "1-bundesliga.txt", spiel_text("A", "B", "1-0"))
+        schreibe(d / "2025-26" / "1-bundesliga-full.txt", spiel_text("A", "B", "1-0"))
+        df1, _, _ = lade_daten(d)
+        assert len(df1) == 1
+        assert df1["datei"].iloc[0] == "1-bundesliga.txt"
+
+    def test_full_datei_wird_gelesen_wenn_sie_die_einzige_ist(self, tmp_path):
+        d = tmp_path / "daten"
+        schreibe(d / "2025-26" / "1-bundesliga-full.txt", BEISPIEL_B)
+        df1, _, _ = lade_daten(d)
+        assert len(df1) == 7
+
+    def test_andere_typen_bleiben_unberuehrt(self, tmp_path):
+        d = tmp_path / "daten"
+        schreibe(d / "2025-26" / "1-bundesliga.txt", spiel_text())
+        schreibe(d / "2025-26" / "1-bundesliga-full.txt", spiel_text())
+        schreibe(d / "2025-26" / "2-bundesliga2.txt", spiel_text("C", "D"))
+        schreibe(d / "2025-26" / "3-liga3.txt", spiel_text("E", "F"))
+        df1, df2, df3 = lade_daten(d)
+        assert (len(df1), len(df2), len(df3)) == (1, 1, 1)
+
+    def test_nicht_bundesliga_dateien_im_format_a_funktionieren_weiter(self, tmp_path):
+        d = tmp_path / "daten"
+        schreibe(d / "2025-26" / "1-bundesliga-full.txt", BEISPIEL_B)
+        schreibe(d / "2025-26" / "2-bundesliga2.txt", BEISPIEL)
+        _, df2, _ = lade_daten(d)
+        assert len(df2) == 7
