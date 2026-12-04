@@ -1,5 +1,4 @@
 """Lokaler HTTP-Server: verbindet die bestehende Oberfläche mit dem Elo-Modell."""
-
 import argparse
 import json
 import math
@@ -11,7 +10,8 @@ from urllib.parse import urlsplit
 
 import pandas as pd
 from DatenSammlung.Datenverarbeitung import lade_daten, HAUPTORDNER
-from Elomodell import EloModell, wahrscheinlichkeiten, norm, als_spiele, GENERATIONEN
+from EloModell import EloModell, wahrscheinlichkeiten, als_spiele, GENERATIONEN
+from aktuelle_vereine import verein_normalisieren, aktuelle_teams
 
 INTERFACE = Path(__file__).resolve().parent / "Interface"
 # True: gewichtete Spielsimulation. False: immer das wahrscheinlichste Ergebnis.
@@ -22,33 +22,31 @@ ERGEBNISSE = ("heim", "remis", "auswaerts")
 def vorbereiten(datenordner, generationen):
     """Historische Daten aller drei Ligen einmal beim Start trainieren."""
     dfs = lade_daten(datenordner)
-    teile, teams = [], {}
+    teile = []
     for liga, df in enumerate(dfs, 1):
         if df.empty:
-            teams[str(liga)] = []
             continue
-        df = df.dropna(subset=["heim", "auswaerts", "tore_heim", "tore_auswaerts", "datum"]).copy()
-        df["heim"] = df["heim"].map(norm)
-        df["auswaerts"] = df["auswaerts"].map(norm)
-        df = df[(df["heim"] != df["auswaerts"]) & (df["heim"] != "") & (df["auswaerts"] != "")]
-        df = df.drop_duplicates(
-            subset=["jahr", "datum", "heim", "auswaerts", "tore_heim", "tore_auswaerts"]
-        )
-        teams[str(liga)] = sorted(set(df["heim"]) | set(df["auswaerts"]), key=str.casefold)
+        df = df.dropna(subset=["heim", "auswaerts", "tore_heim",
+                               "tore_auswaerts", "datum"]).copy()
+        df["heim"] = df["heim"].map(verein_normalisieren)
+        df["auswaerts"] = df["auswaerts"].map(verein_normalisieren)
+        df = df[(df["heim"] != df["auswaerts"]) &
+                (df["heim"] != "") & (df["auswaerts"] != "")]
+        df = df.drop_duplicates(subset=["jahr", "datum", "heim", "auswaerts",
+                                        "tore_heim", "tore_auswaerts"])
         if not df.empty:
             teile.append(df)
     if not teile:
         raise ValueError("Keine datierten Spiele gefunden. Datenordner und TXT-Format prüfen.")
     daten = pd.concat(teile, ignore_index=True).sort_values(
-        ["datum", "spieltag", "uhrzeit"], kind="stable", na_position="last"
-    )
+        ["datum", "spieltag", "uhrzeit"], kind="stable", na_position="last")
     spiele = als_spiele(daten)
     modell = EloModell()
     for i in range(generationen):
         statistik = modell.eine_generation(spiele)
-        print(f"Training {i + 1}/{generationen}: {statistik['acc']:.1%}", flush=True)
+        print(f"Training {i+1}/{generationen}: {statistik['acc']:.1%}", flush=True)
     print(f"{len(spiele)} Spiele | {len(modell.ratings)} Teams trainiert.")
-    return modell, teams
+    return modell, aktuelle_teams(modell.ratings)
 
 
 class API(SimpleHTTPRequestHandler):
@@ -94,21 +92,14 @@ class API(SimpleHTTPRequestHandler):
                 raise ValueError("Bitte zwei verschiedene Mannschaften wählen.")
             if h not in self.teams[liga] or a not in self.teams[liga]:
                 raise ValueError("Mannschaft nicht in der Ligadatenbank gefunden.")
-            p = wahrscheinlichkeiten(
-                self.modell.rating(h),
-                self.modell.rating(a),
-                self.modell.heimvorteil,
-                self.modell.nu,
-            )
+            p = wahrscheinlichkeiten(self.modell.rating(h), self.modell.rating(a),
+                                       self.modell.heimvorteil, self.modell.nu)
             if any(not math.isfinite(x) or x < 0 for x in p):
                 raise ValueError("Ungültige Modellwahrscheinlichkeiten.")
             antwort = {"wahrscheinlichkeiten": dict(zip(ERGEBNISSE, p))}
             if pfad == "/api/play":
-                antwort["sieger"] = (
-                    random.choices(ERGEBNISSE, weights=p, k=1)[0]
-                    if SIMULATION
-                    else ERGEBNISSE[max(range(3), key=p.__getitem__)]
-                )
+                antwort["sieger"] = (random.choices(ERGEBNISSE, weights=p, k=1)[0]
+                                     if SIMULATION else ERGEBNISSE[max(range(3), key=p.__getitem__)])
             self.json_antwort(antwort)
         except (ValueError, KeyError, TypeError, AttributeError) as fehler:
             self.json_antwort({"fehler": str(fehler)}, 400)
