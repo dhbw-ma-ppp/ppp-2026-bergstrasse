@@ -7,14 +7,32 @@ TYPEN = ("1", "2", "3")
 
 # --- Muster für die Zeilen der TXT-Dateien ---------------------------------
 RE_LIGA = re.compile(r"^=\s*(.+?)\s*$")
-RE_SPIELTAG = re.compile(r"Matchday\s+(\d+)", re.IGNORECASE)
+RE_SPIELTAG = re.compile(r"(?:Matchday|Regular Season\s*-)\s*(\d+)", re.IGNORECASE)
 RE_DATUM = re.compile(
-    r"^\s+(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun)\s+([A-Za-z]{3})\s+(\d{1,2})(?:\s+(\d{4}))?\s*$"
+    r"^\s*(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun)\s+([A-Za-z]{3})\s+(\d{1,2})(?:\s+(\d{4}))?\s*$"
 )
+# Format A: "20:30  Heim  v Auswärts  2-1 (1-0)"
 RE_SPIEL = re.compile(
     r"^\s+(?:(\d{1,2}:\d{2})\s+)?(.+?)\s+v\s+(.+?)\s+"
     r"(\d+)-(\d+)(?:\s+\((\d+)-(\d+)\))?"
 )
+# Format B (z. B. 2025/26): "20:30  Heim  2-1 (1-0)  Auswärts"
+RE_SPIEL_MITTE = re.compile(
+    r"^\s+(?:(\d{1,2}:\d{2})\s+)?(.+?)\s+(\d+)-(\d+)"
+    r"(?:\s+\((\d+)-(\d+)\))?\s+(\S.*?)\s*$"
+)
+
+
+def _lese_spielzeile(zeile):
+    """Erkennt beide Spielformate. Rückgabe: (zeit, heim, ausw, [th, ta, hth, hta]) oder None."""
+    if m := RE_SPIEL.match(zeile):
+        zeit, heim, ausw, *tore = m.groups()
+    elif m := RE_SPIEL_MITTE.match(zeile):
+        zeit, heim, th, ta, hth, hta, ausw = m.groups()
+        tore = [th, ta, hth, hta]
+    else:
+        return None
+    return zeit, heim.strip(), ausw.strip(), tore
 
 
 def parse_datei(pfad, saison_start):
@@ -40,21 +58,22 @@ def parse_datei(pfad, saison_start):
             zeit = None
             continue
 
-        if m := RE_SPIEL.match(zeile):
-            if m.group(1):  # Uhrzeit gilt auch für die Folgezeilen
-                zeit = m.group(1)
+        if (treffer := _lese_spielzeile(zeile)) is not None:
+            neue_zeit, heim, ausw, (th, ta, hth, hta) = treffer
+            if neue_zeit:  # Uhrzeit gilt auch für die Folgezeilen
+                zeit = neue_zeit
             spiele.append(
                 {
                     "liga": liga,
                     "spieltag": spieltag,
                     "datum": datum,
                     "uhrzeit": zeit,
-                    "heim": m.group(2).strip(),
-                    "auswaerts": m.group(3).strip(),
-                    "tore_heim": int(m.group(4)),
-                    "tore_auswaerts": int(m.group(5)),
-                    "ht_heim": int(m.group(6)) if m.group(6) else None,
-                    "ht_auswaerts": int(m.group(7)) if m.group(7) else None,
+                    "heim": heim,
+                    "auswaerts": ausw,
+                    "tore_heim": int(th),
+                    "tore_auswaerts": int(ta),
+                    "ht_heim": int(hth) if hth else None,
+                    "ht_auswaerts": int(hta) if hta else None,
                 }
             )
     return spiele
@@ -82,6 +101,21 @@ def ergebnis_spalten(df):
     return df
 
 
+def _dateien_waehlen(ordner):
+    """
+    Wählt die TXT-Dateien eines Saisonordners (Präfix 1, 2 oder 3).
+    Gibt es zu einem Typ eine normale und eine '-full'-Datei (z. B.
+    1-bundesliga.txt und 1-bundesliga-full.txt), wird nur die normale
+    gelesen, damit Spiele nicht doppelt gezählt werden.
+    """
+    gewaehlt = []
+    for typ in TYPEN:
+        kandidaten = [d for d in sorted(ordner.glob("*.txt")) if d.name[0] == typ]
+        ohne_full = [d for d in kandidaten if "full" not in d.stem.lower()]
+        gewaehlt += ohne_full or kandidaten
+    return gewaehlt
+
+
 def lade_daten(hauptordner, encoding="utf-8"):
     """
     Liest alle Jahresordner und gibt drei DataFrames (df1, df2, df3) zurück,
@@ -95,10 +129,8 @@ def lade_daten(hauptordner, encoding="utf-8"):
             continue
         jahr = int(ordner.name[:4])
 
-        for datei in sorted(ordner.glob("*.txt")):
+        for datei in _dateien_waehlen(ordner):
             typ = datei.name[0]
-            if typ not in TYPEN:
-                continue
             spiele = parse_datei(datei, jahr)
             if spiele:
                 df = pd.DataFrame(spiele)
