@@ -1,290 +1,31 @@
-
 import pandas as pd
-from pathlib import Path
 import re
 
+from DatenSammlung import Datenverarbeitung
 
+df1, df2, df3 = Datenverarbeitung.df1, Datenverarbeitung.df2, Datenverarbeitung.df3
 # ==========================================
-# 1. Datenordner finden
-# ==========================================
-
-def finde_datenordner():
-
-    start = Path(__file__).resolve().parent
-
-    for ordner in [start, *start.parents]:
-
-        datenordner = ordner / "deutschland"
-
-        if datenordner.is_dir():
-            return datenordner
-
-    raise FileNotFoundError(
-        "Der Ordner 'deutschland' wurde nicht gefunden."
-    )
-
-
-# ==========================================
-# 2. Saisondatei und Liga finden
+# 1. Ligatabelle berechnen
 # ==========================================
 
-def finde_saisondatei(saison, liga):
+def berechne_ligatabelle(daten, jahr, spieltag):
 
-    datenordner = finde_datenordner()
-
-    dateinamen = {
-        1: "1-bundesliga.txt",
-        2: "2-bundesliga2.txt",
-        3: "3-liga3.txt"
-    }
-
-    datei = datenordner / saison / dateinamen[liga]
-
-    if not datei.is_file():
-
-        raise FileNotFoundError(
-            "Für dieses Jahr gibt es keine Daten."
-        )
-
-    return datei
-# ==========================================
-# 3. Vereinsnamen bereinigen
-# ==========================================
-
-def bereinige_verein(name):
-
-    # Ergebnisse in Klammern entfernen
-    name = re.sub(
-        r"\(\s*\d+\s*[-:–]\s*\d+\s*\)",
-        "",
-        name
-    )
-
-    # Überflüssige Leerzeichen entfernen
-    name = re.sub(r"\s+", " ", name)
-
-    return name.strip()
-
-
-# ==========================================
-# 4. TXT-Datei einlesen
-# ==========================================
-
-def lade_txt(datei, saison):
-
-    spiele = []
-    spieltag = None
-    nicht_erkannt = []
-
-    with open(datei, encoding="utf-8-sig") as f:
-
-        for nummer, original in enumerate(f, start=1):
-
-            zeile = original.strip()
-
-            # Leere Zeilen und Kommentare ignorieren
-            if not zeile or zeile.startswith("#"):
-                continue
-
-            # Spieltag erkennen
-            runde = re.search(
-                r"(?:Matchday|Round|Spieltag)\s*(\d+)",
-                zeile,
-                re.IGNORECASE
-            )
-
-            if not runde:
-
-                runde = re.search(
-                    r"(\d+)\.?\s*Spieltag",
-                    zeile,
-                    re.IGNORECASE
-                )
-
-            if runde:
-
-                spieltag = int(runde.group(1))
-                continue
-
-            if spieltag is None:
-                continue
-
-            # Uhrzeit entfernen
-            zeile = re.sub(
-                r"^\d{1,2}:\d{2}\s+",
-                "",
-                zeile
-            )
-
-            # Halbzeitergebnis vollständig entfernen
-            zeile = re.sub(
-                r"\(\s*\d+\s*[-:–]\s*\d+\s*\)",
-                "",
-                zeile
-            ).strip()
-
-            # Format 1:
-            # Bayern München v Dortmund 3-1
-
-            muster1 = re.fullmatch(
-                r"(.+?)\s+v\s+(.+?)\s+"
-                r"(\d+)\s*[-:–]\s*(\d+)",
-                zeile
-            )
-
-            # Format 2:
-            # Bayern München 3-1 Dortmund
-
-            muster2 = re.fullmatch(
-                r"(.+?)\s+(\d+)\s*[-:–]\s*(\d+)"
-                r"\s+(.+?)",
-                zeile
-            )
-
-            if muster1:
-
-                heim = muster1.group(1)
-                gast = muster1.group(2)
-
-                heimtore = int(muster1.group(3))
-                gasttore = int(muster1.group(4))
-
-            elif muster2:
-
-                heim = muster2.group(1)
-                gast = muster2.group(4)
-
-                heimtore = int(muster2.group(2))
-                gasttore = int(muster2.group(3))
-
-            else:
-
-                # Nicht erkannte Ergebniszeilen speichern
-                if re.search(r"\d+\s*[-:–]\s*\d+", zeile):
-
-                    nicht_erkannt.append(
-                        (nummer, original.strip())
-                    )
-
-                continue
-
-            heim = bereinige_verein(heim)
-            gast = bereinige_verein(gast)
-
-            # Fehlerhafte Vereinsnamen ausschließen
-            if (
-                not heim
-                or not gast
-                or heim == gast
-                or " v " in heim
-                or " v " in gast
-                or not any(c.isalpha() for c in heim)
-                or not any(c.isalpha() for c in gast)
-            ):
-
-                nicht_erkannt.append(
-                    (nummer, original.strip())
-                )
-
-                continue
-
-            spiele.append({
-                "Saison": saison,
-                "Spieltag": spieltag,
-                "Heim": heim,
-                "Gast": gast,
-                "Heimtore": heimtore,
-                "Gasttore": gasttore
-            })
-
-    daten = pd.DataFrame(
-        spiele,
-        columns=[
-            "Saison",
-            "Spieltag",
-            "Heim",
-            "Gast",
-            "Heimtore",
-            "Gasttore"
-        ]
-    )
-
-    # Identische Datensätze entfernen
-    daten = daten.drop_duplicates()
-
-    # Nicht erkannte Zeilen anzeigen
-    if nicht_erkannt:
-
-        print("\nNicht erkannte Ergebniszeilen:")
-
-        for nummer, zeile in nicht_erkannt[:15]:
-
-            print(f"Zeile {nummer}: {zeile}")
-
-        print(
-            f"Insgesamt nicht erkannt: "
-            f"{len(nicht_erkannt)}"
-        )
-
-    return daten
-
-
-# ==========================================
-# 5. Daten laden
-# ==========================================
-
-def lade_daten(saison, liga):
-
-    datei = finde_saisondatei(saison, liga)
-
-    print(f"\nVerwendete Datei:\n{datei}")
-
-    daten = lade_txt(datei, saison)
-
-    if daten.empty:
-        raise ValueError(
-            "Es wurden keine Spiele eingelesen."
-        )
-
-    vereine = set(daten["Heim"]) | set(daten["Gast"])
-
-    print(f"Eingelesene Spiele: {len(daten)}")
-    print(f"Gefundene Vereine: {len(vereine)}")
-
-    if daten.duplicated(subset=["Heim", "Gast"]).any():
-        raise ValueError(
-            "Doppelte Begegnungen gefunden."
-        )
-
-    return daten
-
-
-# ==========================================
-# 6. Ligatabelle berechnen
-# ==========================================
-
-def berechne_ligatabelle(daten, saison, spieltag):
-
-    saison_daten = daten[
-        daten["Saison"] == saison
-    ]
+    saison_daten = daten[daten["jahr"] == jahr]
 
     spiele = saison_daten[
-        saison_daten["Spieltag"] <= spieltag
+        saison_daten["spieltag"] <= spieltag
     ]
 
     vereine = sorted(
-        set(saison_daten["Heim"])
-        | set(saison_daten["Gast"])
+        set(saison_daten["heim"])
+        | set(saison_daten["auswaerts"])
     )
 
     if spiele.empty:
-
         raise ValueError(
             "Keine Spiele für diesen Spieltag vorhanden."
         )
 
-    # Für jeden Verein genau eine Tabellenzeile
     tabelle = pd.DataFrame(
         0,
         index=vereine,
@@ -300,64 +41,53 @@ def berechne_ligatabelle(daten, saison, spieltag):
         ]
     )
 
-    # Alle Begegnungen zusammenrechnen
     for _, spiel in spiele.iterrows():
 
-        heim = spiel["Heim"]
-        gast = spiel["Gast"]
+        heim = spiel["heim"]
+        gast = spiel["auswaerts"]
 
-        ht = int(spiel["Heimtore"])
-        gt = int(spiel["Gasttore"])
-
-        # Spiele
+        # Anzahl der Spiele
         tabelle.loc[heim, "Spiele"] += 1
         tabelle.loc[gast, "Spiele"] += 1
 
         # Tore und Gegentore
-        tabelle.loc[heim, "Tore"] += ht
-        tabelle.loc[heim, "Gegentore"] += gt
+        tabelle.loc[heim, "Tore"] += spiel["tore_heim"]
+        tabelle.loc[heim, "Gegentore"] += spiel["tore_auswaerts"]
 
-        tabelle.loc[gast, "Tore"] += gt
-        tabelle.loc[gast, "Gegentore"] += ht
+        tabelle.loc[gast, "Tore"] += spiel["tore_auswaerts"]
+        tabelle.loc[gast, "Gegentore"] += spiel["tore_heim"]
 
-        # Heimsieg
-        if ht > gt:
+        # Bereits berechnetes Ergebnis verwenden
+        if spiel["ergebnis"] == "Heimsieg":
 
             tabelle.loc[heim, "Siege"] += 1
             tabelle.loc[gast, "Niederlagen"] += 1
 
-        # Auswärtssieg
-        elif ht < gt:
+        elif spiel["ergebnis"] == "Auswärtssieg":
 
             tabelle.loc[gast, "Siege"] += 1
             tabelle.loc[heim, "Niederlagen"] += 1
 
-        # Unentschieden
         else:
 
             tabelle.loc[heim, "Unentschieden"] += 1
             tabelle.loc[gast, "Unentschieden"] += 1
 
-    # Punkte berechnen
-    tabelle["Punkte"] = (
-        tabelle["Siege"] * 3
-        + tabelle["Unentschieden"]
-    )
+        # Bereits berechnete Punkte übernehmen
+        tabelle.loc[heim, "Punkte"] += spiel["punkte_heim"]
+        tabelle.loc[gast, "Punkte"] += spiel["punkte_auswaerts"]
 
-    # Tordifferenz berechnen
-    tabelle["Tordifferenz"] = (
-        tabelle["Tore"] - tabelle["Gegentore"]
-    )
+        # Bereits berechnete Tordifferenz übernehmen
+        tabelle.loc[heim, "Tordifferenz"] += spiel["tordifferenz"]
+        tabelle.loc[gast, "Tordifferenz"] -= spiel["tordifferenz"]
 
     # Tabelle sortieren
     tabelle = tabelle.sort_values(
         by=["Punkte", "Tordifferenz", "Tore"],
-        ascending=[False, False, False]
+        ascending=False
     )
 
-    # Vereinsnamen und Platzierung hinzufügen
     tabelle.index.name = "Verein"
-
     tabelle = tabelle.reset_index()
 
     tabelle.insert(
@@ -370,61 +100,39 @@ def berechne_ligatabelle(daten, saison, spieltag):
 
 
 # ==========================================
-# 7. Ergebnisse überprüfen
+# 2. Datenkontrolle
 # ==========================================
 
-def pruefe_tabelle(daten, tabelle, spieltag):
+def pruefe_tabelle(daten, tabelle, jahr, spieltag):
 
     spiele = daten[
-        daten["Spieltag"] <= spieltag
+        (daten["jahr"] == jahr)
+        & (daten["spieltag"] <= spieltag)
     ]
 
+    anzahl_vereine = len(tabelle)
+    erwartete_spiele = spieltag * anzahl_vereine // 2
+
     print("\n===== DATENKONTROLLE =====")
-
-    print(f"Vereine: {len(tabelle)}")
+    print(f"Vereine: {anzahl_vereine}")
     print(f"Ausgewertete Spiele: {len(spiele)}")
-    print(f"Erwartete Spiele: {spieltag * 9}")
+    print(f"Erwartete Spiele: {erwartete_spiele}")
 
-    if len(spiele) != spieltag * 9:
-
-        print(
-            "WARNUNG: Die Anzahl der Spiele "
-            "ist nicht vollständig."
-        )
+    if len(spiele) != erwartete_spiele:
+        print("WARNUNG: Abweichung vom regulären Spielplan.")
 
     if not tabelle["Spiele"].eq(spieltag).all():
+        print("WARNUNG: Unterschiedliche Anzahl an Spielen.")
 
-        print(
-            "WARNUNG: Nicht alle Vereine haben "
-            "die erwartete Anzahl an Spielen."
-        )
-
-    if spieltag == 34:
-
-        if (
-            len(spiele) == 306
-            and len(tabelle) == 18
-            and tabelle["Spiele"].eq(34).all()
-        ):
-
-            print(
-                "OK: Anzahl der Spiele und Vereine "
-                "ist vollständig."
-            )
-
-        else:
-
-            print(
-                "WARNUNG: Abschlusstabelle unvollständig!"
-            )
+    if spiele.duplicated(subset=["heim", "auswaerts"]).any():
+        print("WARNUNG: Doppelte Begegnungen gefunden.")
 
 
 # ==========================================
-# 8. Hauptprogramm
+# 3. Hauptprogramm für historische Tabellen
 # ==========================================
 
-
-def main():
+def main_tabelle():
 
     print("=" * 70)
     print("         HISTORISCHE FUSSBALLTABELLEN")
@@ -434,6 +142,13 @@ def main():
         1: "1. Bundesliga",
         2: "2. Bundesliga",
         3: "3. Liga"
+    }
+
+    # DataFrames aus dem ersten Code verwenden
+    daten_ligen = {
+        1: df1,
+        2: df2,
+        3: df3
     }
 
     while True:
@@ -451,6 +166,11 @@ def main():
             if liga not in ligen:
                 raise ValueError("Ungültige Liga.")
 
+            daten = daten_ligen[liga]
+
+            if daten.empty:
+                raise ValueError("Keine Daten für diese Liga vorhanden.")
+
             # Saison auswählen
             saison = input(
                 "Saison eingeben (z. B. 2024-25): "
@@ -459,10 +179,16 @@ def main():
             if not re.fullmatch(r"\d{4}-\d{2}", saison):
                 raise ValueError("Ungültiges Saisonformat.")
 
-            # Maximale Spieltage bestimmen
-            max_spieltage = 38 if liga == 3 else 34
+            jahr = int(saison[:4])
 
-            # Spieltag auswählen
+            saison_daten = daten[daten["jahr"] == jahr]
+
+            if saison_daten.empty:
+                raise ValueError("Keine Daten für diese Saison vorhanden.")
+
+            # Verfügbare Spieltage bestimmen
+            max_spieltage = int(saison_daten["spieltag"].max())
+
             spieltag = int(input(
                 f"Spieltag eingeben (1-{max_spieltage}): "
             ))
@@ -470,17 +196,9 @@ def main():
             if not 1 <= spieltag <= max_spieltage:
                 raise ValueError("Ungültiger Spieltag.")
 
-            # Daten mit Liga laden
-            daten = lade_daten(saison, liga)
-
-            if spieltag > daten["Spieltag"].max():
-                raise ValueError(
-                    "Dieser Spieltag ist nicht verfügbar."
-                )
-
             # Tabelle berechnen
             tabelle = berechne_ligatabelle(
-                daten, saison, spieltag
+                daten, jahr, spieltag
             )
 
             # Tabelle ausgeben
@@ -494,49 +212,26 @@ def main():
             print(tabelle.to_string(index=False))
 
             # Datenkontrolle
-            anzahl_spiele = len(
-                daten[daten["Spieltag"] <= spieltag]
+            pruefe_tabelle(
+                daten, tabelle, jahr, spieltag
             )
 
-            erwartete_vereine = 20 if liga == 3 else 18
-
-            erwartete_spiele = (
-                spieltag * erwartete_vereine // 2
-            )
-
-            print("\n===== DATENKONTROLLE =====")
-
-            print(f"Vereine: {len(tabelle)}")
-            print(f"Ausgewertete Spiele: {anzahl_spiele}")
-            print(f"Regulär erwartete Spiele: {erwartete_spiele}")
-
-            if anzahl_spiele != erwartete_spiele:
-                print("Hinweis: Abweichung vom regulären Spielplan.")
-
-            if len(tabelle) != erwartete_vereine:
-                print("Hinweis: Abweichende Vereinsanzahl.")
-
-        except Exception as fehler:
+        except (ValueError, KeyError, TypeError) as fehler:
 
             print(f"\nFehler: {fehler}")
 
-        # Weitere Tabelle berechnen
         weiter = input(
             "\nWeitere Tabelle berechnen? (j/n): "
         ).strip().lower()
 
         if weiter != "j":
-
             print("Programm beendet.")
             break
 
 
-
-
-
 # ==========================================
-# 9. Programm starten
+# 4. Tabellenprogramm starten
 # ==========================================
 
 if __name__ == "__main__":
-    main()
+    main_tabelle()
