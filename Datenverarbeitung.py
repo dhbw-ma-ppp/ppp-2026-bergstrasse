@@ -2,7 +2,7 @@ from pathlib import Path
 import re
 import pandas as pd
 
-HAUPTORDNER = Path("deutschland")   # <- Pfad zum Hauptordner anpassen
+HAUPTORDNER = Path("daten")   # <- Pfad zum Hauptordner anpassen
 TYPEN = ("1", "2", "3")
 
 # --- Muster für die Zeilen der TXT-Dateien ---------------------------------
@@ -112,6 +112,8 @@ def lade_daten(hauptordner, encoding="utf-8"):
 
 def heimvorteil_pro_saison(df):
     """Heimvorteil je Saison: Quoten, Torschnitt und Punkteschnitt Heim vs. Auswärts."""
+    if df.empty:                      # Typ existiert in keiner Saison
+        return pd.DataFrame()
     g = df.groupby("jahr")
     out = pd.DataFrame({
         "spiele": g.size(),
@@ -127,9 +129,10 @@ def heimvorteil_pro_saison(df):
     out["heimvorteil_punkte"] = out["punkte_heim_schnitt"] - out["punkte_auswaerts_schnitt"]
     return out.round(3)
 
-
 def heimvorteil_pro_team(df):
     """Heimvorteil je Team: Punkte/Tore zu Hause minus auswärts."""
+    if df.empty:                      # Typ existiert in keiner Saison
+        return pd.DataFrame()
     heim = df.groupby("heim").agg(
         heimspiele=("heim", "size"),
         punkte_heim=("punkte_heim", "mean"),
@@ -149,9 +152,14 @@ def heimvorteil_pro_team(df):
 if __name__ == "__main__":
     df1, df2, df3 = lade_daten(HAUPTORDNER)
 
-    print(df1[["jahr", "spieltag", "datum", "heim", "auswaerts",
-               "tore_heim", "tore_auswaerts", "sieger", "siegmarge"]].head(10))
-    print("\nHeimvorteil pro Saison (df1):")
-    print(heimvorteil_pro_saison(df1))
-    print("\nHeimvorteil pro Team (df1):")
-    print(heimvorteil_pro_team(df1).head())
+    for name, df in (("df1", df1), ("df2", df2), ("df3", df3)):
+        if df.empty:
+            print(f"\n{name}: keine Dateien/Spiele gefunden")
+            continue
+        print(f"\n{name}: {len(df)} Spiele, Jahre {df['jahr'].min()}-{df['jahr'].max()}")
+        print(df[["jahr", "spieltag", "datum", "heim", "auswaerts",
+                  "tore_heim", "tore_auswaerts", "sieger", "siegmarge"]].head())
+        print(f"\nHeimvorteil pro Saison ({name}):")
+        print(heimvorteil_pro_saison(df))
+        print(f"\nHeimvorteil pro Team ({name}):")
+        print(heimvorteil_pro_team(df).head())
