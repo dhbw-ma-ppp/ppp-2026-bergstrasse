@@ -2,12 +2,14 @@
 
 import json
 import sys
+
+from DatenSammlung import Datenverarbeitung
 from pathlib import Path
 
 ziel = Path(__file__).resolve().parent
 projekt = Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else ziel.parent
 sys.path.insert(0, str(projekt))
-from DatenSammlung import Datenverarbeitung
+
 
 archiv = {}
 for liga, daten in enumerate(
