@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Fußball-Prognose</title>
     <!-- Mit Flask später: "/static/style.css" und "/static/script.js" -->
-    <link rel="stylesheet" href="style.css" />
+    <link rel="stylesheet" href="style.css?v=wappen5" />
   </head>
   <body>
     <main class="app">
@@ -188,8 +188,31 @@
           </div>
         </div>
       </section>
+      <section id="archiv" aria-labelledby="titel-archiv">
+        <h2 id="titel-archiv">Spieltagsübersicht</h2>
+        <p id="regel-info" hidden></p>
+        <div class="wahl">
+          <label>Liga<select id="archiv-liga"></select></label>
+          <label>Saison<select id="saison"></select></label>
+          <div><label for="runde">Spieltag</label>
+            <div class="wechsel"><button id="vorher" aria-label="Vorheriger Spieltag">‹</button>
+            <select id="runde"></select><button id="nachher" aria-label="Nächster Spieltag">›</button></div>
+          </div>
+        </div>
+        <h3 id="stand" aria-live="polite"></h3>
+        <div class="scroll" tabindex="0" role="region" aria-label="Ligatabelle">
+          <table aria-labelledby="stand">
+            <thead><tr><th>Pl.</th><th>Verein</th><th>Sp.</th><th>S</th><th>U</th><th>N</th><th>Tore</th><th>Diff.</th><th>Pkt.</th></tr></thead>
+            <tbody id="rangliste"></tbody>
+          </table>
+        </div>
+        <h3>Begegnungen am Spieltag</h3>
+        <div id="partien"></div>
+      </section>
     </main>
 
-    <script src="script.js"></script>
+    <script src="script.js?v=wappen5"></script>
+    <script src="saisons.js"></script>
+    <script src="spieltage.js?v=wappen5"></script>
   </body>
 </html>

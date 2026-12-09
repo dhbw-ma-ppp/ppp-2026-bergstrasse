@@ -706,3 +706,175 @@ h1 {
 #top-box[hidden] {
   display: none;
 }
+#archiv {
+  max-width: 920px;
+  margin: 36px auto 0;
+  background: var(--karte);
+  border: 1px solid var(--rand);
+  border-radius: 14px;
+  padding: 20px;
+}
+#archiv h2 {
+  margin: 0 0 14px;
+  text-align: center;
+  font-size: 1.3rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+#regel-info {text-align:center;color:var(--akzent)}
+#archiv .wahl {display:grid;grid-template-columns:1fr .8fr 1.2fr;gap:14px}
+#archiv label {display:block;color:var(--text-leise);font-size:.9rem}
+#archiv select,#archiv button {background:#203828;color:white;font:600 1rem system-ui;border:1px solid var(--rand);border-radius:8px;padding:9px;min-height:44px;cursor:pointer;margin-top:6px;width:100%}
+#archiv button {width:44px;flex:none;color:var(--akzent);font-size:1.35rem;line-height:1}
+#archiv button:disabled {opacity:.35;cursor:default}
+#archiv .wechsel {display:flex;gap:6px}
+/* Tabelle und Begegnungen übernehmen die Farben der Prognose. */
+#archiv h3 {
+  margin: 28px 0 10px;
+  color: var(--text-leise);
+  font-size: .85rem;
+  text-transform: uppercase;
+  letter-spacing: .1em;
+}
+#archiv .scroll {
+  overflow: auto;
+  border: 1px solid var(--rand);
+  border-radius: 10px;
+}
+#archiv table {
+  width: 100%;
+  border-spacing: 0;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+#archiv :is(th,td) {
+  padding: 11px 10px;
+  white-space: nowrap;
+}
+#archiv th {
+  color: var(--text-leise);
+  background: #142a1c;
+  text-transform: uppercase;
+  letter-spacing: .08em;
+  font-size: .75rem;
+}
+#archiv :is(th,td):first-child { text-align: center; }
+#archiv :is(th,td):nth-child(2) { text-align: left; width: 45%; }
+#archiv td:nth-child(2) { font-weight: 600; }
+#archiv tbody tr { background: rgba(255,255,255,.025); }
+#archiv tbody tr:nth-child(even) { background: rgba(255,255,255,.055); }
+#archiv tbody tr:first-child { background: rgba(56,142,60,.26); }
+#archiv tbody tr:first-child td:first-child {
+  box-shadow: inset 3px 0 var(--akzent);
+  color: var(--akzent);
+  font-weight: 700;
+}
+#archiv td:last-child {
+  font-size: 1.05em;
+  font-weight: 700;
+  color: var(--akzent);
+}
+#partien { display: grid; gap: 6px; }
+#partien div {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) auto minmax(0,1fr);
+  align-items: center;
+  gap: 16px;
+  padding: 10px 16px;
+  background: rgba(255,255,255,.05);
+  border-radius: 10px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+#partien > div > span:first-child { text-align: right; }
+#partien > div > span:last-child { text-align: left; }
+#partien > div > span:nth-child(2) {
+  min-width: 6rem;
+  padding: 6px 8px;
+  background: var(--karte);
+  border: 1px solid var(--rand);
+  border-radius: 8px;
+  color: var(--akzent);
+  text-align: center;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+@media (hover:hover) {
+  #archiv tbody tr:hover, #partien div:hover { background: rgba(129,199,132,.15); }
+}
+@media (max-width:700px) {
+  #archiv { padding: 12px; font-size: .88rem; }
+  #archiv .wahl { grid-template-columns: 1fr; }
+  #archiv h2 { font-size: 1rem; }
+  #archiv :is(th,td) { padding: 9px 6px; }
+  #partien div { gap: 6px; padding: 9px 6px; }
+  #partien > div > span:nth-child(2) { min-width: 3.8rem; padding: 5px 4px; }
+}
+
+/* Spieltagsübersicht im Spielfeld der Prognose */
+#archiv {
+  max-width: 1168px;
+  position: relative;
+  isolation: isolate;
+  padding: 34px clamp(24px, 4vw, 52px) 40px;
+  background: repeating-linear-gradient(90deg,var(--gruen) 0 70px,var(--gruen-hell) 70px 140px);
+  border: 3px solid var(--linie);
+  border-radius: 10px;
+}
+#archiv::before {
+  content: "";
+  position: absolute;
+  inset: 12px;
+  border: 3px solid var(--linie);
+  pointer-events: none;
+  z-index: -1;
+}
+#archiv h2 {margin-bottom: 6px; text-shadow: 0 1px 3px #102917}
+#archiv #regel-info {margin: 0 0 20px; color: white; font-weight: 500}
+#archiv .wahl, #archiv .scroll, #partien div {
+  background: rgba(15,30,20,.91);
+  border: 1px solid var(--rand);
+  border-radius: 14px;
+}
+#archiv .wahl {padding: 16px 18px}
+#archiv label {font-weight: 700; text-transform: uppercase; letter-spacing: .1em; font-size: .75rem}
+#archiv select {border-radius: 8px; background: #243f2b; color: var(--text)}
+#archiv button:not(:disabled),#archiv #runde {
+  background: var(--akzent);
+  color: #101814;
+  font-weight: 700;
+}
+#archiv h3 {color: white; font-size: 1rem; text-align:center; text-shadow:0 1px 3px #102917; margin:26px 0 12px}
+#archiv th {background:#102317; padding-block:15px}
+#archiv tbody tr:first-child {background:#274c2e}
+#archiv td:last-child {color:var(--akzent); padding-right:16px}
+#archiv th:last-child {padding-right:16px}
+#partien {gap: 9px}
+#partien div {padding: 12px 18px; font-size:1.04rem; gap:24px}
+#partien > div > span:nth-child(2) {
+  color: #101814;
+  background: var(--akzent);
+  border-radius: 9px;
+  font-size: 1.1rem;
+  font-weight: 750;
+  min-width: 7rem;
+  padding: 8px;
+}
+@media (max-width:700px) {
+  #archiv {padding:22px 13px; background-size:auto}
+  #archiv::before {inset:5px; border-width:2px}
+  #archiv .wahl {padding:12px}
+  #archiv h3 {font-size:.84rem}
+  #partien div {padding:10px 6px; font-size:.84rem; gap:7px}
+  #partien > div > span:nth-child(2) {min-width:3.4rem; font-size:.86rem; padding:6px 4px}
+}
+
+#archiv .vereinszeile { display:flex; align-items:center; gap:10px; min-width:0; }
+#archiv .vereinszeile .wappen { width:32px; height:32px; border-radius:7px; padding:2px; font-size:.65rem; }
+#partien .vereinszeile:first-child { flex-direction:row-reverse; }
+#partien .vereinszeile .wappen { width:38px; height:38px; }
+@media(max-width:600px){
+  #partien .vereinszeile:first-child, #partien .vereinszeile:last-child {
+    flex-direction:column; text-align:center; gap:5px;
+  }
+}
