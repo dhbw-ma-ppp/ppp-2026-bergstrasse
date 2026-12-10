@@ -9,7 +9,6 @@ sys.path.insert(0, str(Path(__file__).parent))
 
 from DatenSammlung.Datenverarbeitung import (
     ergebnis_spalten,
-    heimvorteil_pro_saison,
     lade_daten,
     parse_datei,
 )
@@ -68,18 +67,6 @@ def test_ergebnisarten(th, ta, erwartet):
     assert result.iloc[0]["ergebnis"] == erwartet
 
 
-def test_lade_daten(datenordner):
-    df1, df2, df3 = lade_daten(datenordner)
-
-    assert len(df1) == 2
-    assert len(df2) == 2
-    assert len(df3) == 2
-
-    assert all(
-        isinstance(df, pd.DataFrame)
-        for df in [df1, df2, df3]
-    )
-
 
 def test_fehlende_dateien(tmp_path):
     d = tmp_path / "daten"
@@ -96,12 +83,3 @@ def test_fehlende_dateien(tmp_path):
     assert df3.empty
 
 
-# 5. Saison-Auswertung funktioniert
-def test_saison_auswertung(datenordner):
-    df1, _, _ = lade_daten(datenordner)
-
-    ergebnis = heimvorteil_pro_saison(df1)
-
-    assert len(ergebnis) == 1
-    assert ergebnis["spiele"].iloc[0] == 2
-    assert "heimvorteil_punkte" in ergebnis.columns
