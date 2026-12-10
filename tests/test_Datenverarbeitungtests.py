@@ -1,4 +1,3 @@
-
 import sys
 from pathlib import Path
 
@@ -52,34 +51,30 @@ def test_spiele_einlesen(tmp_path):
         (2, 1, "Heimsieg"),
         (0, 3, "Auswärtssieg"),
         (1, 1, "Remis"),
-    ]
+    ],
 )
 def test_ergebnisarten(th, ta, erwartet):
-    df = pd.DataFrame({
-        "heim": ["H"],
-        "auswaerts": ["G"],
-        "tore_heim": [th],
-        "tore_auswaerts": [ta],
-    })
+    df = pd.DataFrame(
+        {
+            "heim": ["H"],
+            "auswaerts": ["G"],
+            "tore_heim": [th],
+            "tore_auswaerts": [ta],
+        }
+    )
 
     result = ergebnis_spalten(df)
 
     assert result.iloc[0]["ergebnis"] == erwartet
 
 
-
 def test_fehlende_dateien(tmp_path):
     d = tmp_path / "daten"
 
-    schreibe(
-        d / "2012-13" / "1_liga.txt",
-        BEISPIEL
-    )
+    schreibe(d / "2012-13" / "1_liga.txt", BEISPIEL)
 
     df1, df2, df3 = lade_daten(d)
 
     assert len(df1) == 2
     assert df2.empty
     assert df3.empty
-
-
