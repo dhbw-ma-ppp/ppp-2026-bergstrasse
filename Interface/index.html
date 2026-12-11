@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Fußball-Prognose</title>
+    <!-- Mit Flask später: "/static/style.css" und "/static/script.js" -->
+    <link rel="stylesheet" href="style.css?v=wappen5" />
+  </head>
+  <body>
+    <main class="app">
+      <h1>Fußball-Prognose</h1>
+      <p class="untertitel">
+        Wähle zwei Vereine aus, sieh dir die Prognose an und starte das Spiel.
+      </p>
+
+      <div id="demo-hinweis" class="demo-hinweis" hidden>
+        Demo-Modus: Kein Server gefunden, Vereine und Prognose sind Platzhalter.
+      </div>
+
+      <!-- ===================== Spielfeld ===================== -->
+      <section class="spielfeld-wrap">
+        <div class="kopf">
+          <h2 class="kopf-heim">Heimmannschaft</h2>
+          <span class="kopf-mitte"></span>
+          <h2 class="kopf-auswaerts">Auswärtsmannschaft</h2>
+        </div>
+
+        <div class="spielfeld">
+          <div class="linien" aria-hidden="true">
+            <div class="mittellinie"></div>
+            <div class="mittelkreis"></div>
+            <div class="strafraum strafraum-links"></div>
+            <div class="strafraum strafraum-rechts"></div>
+          </div>
+
+          <div class="tor tor-links" aria-hidden="true"></div>
+          <div class="tor tor-rechts" aria-hidden="true"></div>
+
+          <div class="spielfeld-inhalt">
+            <!-- Linke Seite: Heim -->
+            <div class="seite" data-side="heim">
+              <div
+                class="liga-tabs"
+                role="tablist"
+                aria-label="Liga Heimmannschaft"
+              >
+                <button type="button" class="liga-tab aktiv" data-liga="1">
+                  1. Bundesliga
+                </button>
+                <button type="button" class="liga-tab" data-liga="2">
+                  2. Bundesliga
+                </button>
+                <button type="button" class="liga-tab" data-liga="3">
+                  3. Liga
+                </button>
+              </div>
+              <button
+                type="button"
+                class="team-auswahl"
+                aria-haspopup="listbox"
+                aria-expanded="false"
+              >
+                <span class="wappen-platz"></span>
+                <span class="team-name">Verein wählen</span>
+                <span class="pfeil" aria-hidden="true">▾</span>
+              </button>
+              <div class="dropdown" hidden>
+                <input
+                  type="search"
+                  class="suche"
+                  placeholder="Verein suchen …"
+                  aria-label="Verein suchen"
+                />
+                <ul class="teamliste" role="listbox"></ul>
+              </div>
+            </div>
+
+            <!-- Mitte: Gewinner / Verlierer + Play -->
+            <div class="mitte">
+              <div class="anzeige leer" id="anzeige" aria-live="polite">
+                <div class="ergebnis-block" id="block-gewinner">
+                  <span class="block-titel">Gewinner</span>
+                  <span class="block-wappen"></span>
+                  <span class="block-name">?</span>
+                </div>
+                <div class="ergebnis-block" id="block-verlierer">
+                  <span class="block-titel">Verlierer</span>
+                  <span class="block-wappen"></span>
+                  <span class="block-name">?</span>
+                </div>
+              </div>
+              <button type="button" id="play" class="play" disabled>
+                ▶ Play
+              </button>
+              <p id="status" class="status">Bitte beide Vereine wählen.</p>
+            </div>
+
+            <!-- Rechte Seite: Auswärts -->
+            <div class="seite" data-side="auswaerts">
+              <div
+                class="liga-tabs"
+                role="tablist"
+                aria-label="Liga Auswärtsmannschaft"
+              >
+                <button type="button" class="liga-tab aktiv" data-liga="1">
+                  1. Bundesliga
+                </button>
+                <button type="button" class="liga-tab" data-liga="2">
+                  2. Bundesliga
+                </button>
+                <button type="button" class="liga-tab" data-liga="3">
+                  3. Liga
+                </button>
+              </div>
+              <button
+                type="button"
+                class="team-auswahl"
+                aria-haspopup="listbox"
+                aria-expanded="false"
+              >
+                <span class="wappen-platz"></span>
+                <span class="team-name">Verein wählen</span>
+                <span class="pfeil" aria-hidden="true">▾</span>
+              </button>
+              <div class="dropdown" hidden>
+                <input
+                  type="search"
+                  class="suche"
+                  placeholder="Verein suchen …"
+                  aria-label="Verein suchen"
+                />
+                <ul class="teamliste" role="listbox"></ul>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===================== Prognose nächstes Spiel ===================== -->
+      <section class="prognose-bereich" aria-labelledby="prognose-ueberschrift">
+        <h2 id="prognose-ueberschrift">Prognose nächstes Spiel</h2>
+
+        <p id="prognose-leer" class="prognose-meldung">
+          Wähle oben zwei Vereine, dann erscheint hier die Prognose.
+        </p>
+        <p id="prognose-meldung" class="prognose-meldung fehler" hidden></p>
+
+        <div id="prognose-inhalt" hidden>
+          <div class="prognose-paarung">
+            <div class="prognose-team" id="prognose-heim"></div>
+            <span class="prognose-vs">gegen</span>
+            <div class="prognose-team" id="prognose-auswaerts"></div>
+          </div>
+
+          <p id="prognose-tendenz" class="prognose-tendenz"></p>
+
+          <div
+            class="balken"
+            id="prognose-balken"
+            role="img"
+            aria-label="Gewinnwahrscheinlichkeiten"
+          >
+            <div class="balken-teil heim" id="balken-heim"></div>
+            <div class="balken-teil remis" id="balken-remis"></div>
+            <div class="balken-teil auswaerts" id="balken-auswaerts"></div>
+          </div>
+          <div class="balken-legende">
+            <span><i class="punkt heim"></i>Heimsieg</span>
+            <span><i class="punkt remis"></i>Unentschieden</span>
+            <span><i class="punkt auswaerts"></i>Auswärtssieg</span>
+          </div>
+
+          <div class="kennzahlen" id="kennzahlen">
+            <div class="kennzahl" id="kz-tore-box">
+              <span class="kennzahl-titel">Erwartete Tore</span>
+              <span class="kennzahl-wert" id="kz-tore"></span>
+            </div>
+            <div class="kennzahl" id="kz-ergebnis-box">
+              <span class="kennzahl-titel">Wahrscheinlichstes Ergebnis</span>
+              <span class="kennzahl-wert" id="kz-ergebnis"></span>
+            </div>
+          </div>
+
+          <div id="top-box">
+            <h3 class="unter-ueberschrift">Wahrscheinlichste Ergebnisse</h3>
+            <ol class="ergebnis-liste" id="ergebnis-liste"></ol>
+          </div>
+        </div>
+      </section>
+      <section id="archiv" aria-labelledby="titel-archiv">
+        <h2 id="titel-archiv">Spieltagsübersicht</h2>
+        <p id="regel-info" hidden></p>
+        <div class="wahl">
+          <label>Liga<select id="archiv-liga"></select></label>
+          <label>Saison<select id="saison"></select></label>
+          <div><label for="runde">Spieltag</label>
+            <div class="wechsel"><button id="vorher" aria-label="Vorheriger Spieltag">‹</button>
+            <select id="runde"></select><button id="nachher" aria-label="Nächster Spieltag">›</button></div>
+          </div>
+        </div>
+        <h3 id="stand" aria-live="polite"></h3>
+        <div class="scroll" tabindex="0" role="region" aria-label="Ligatabelle">
+          <table aria-labelledby="stand">
+            <thead><tr><th>Pl.</th><th>Verein</th><th>Sp.</th><th>S</th><th>U</th><th>N</th><th>Tore</th><th>Diff.</th><th>Pkt.</th></tr></thead>
+            <tbody id="rangliste"></tbody>
+          </table>
+        </div>
+        <h3>Begegnungen am Spieltag</h3>
+        <div id="partien"></div>
+      </section>
+    </main>
+
+    <script src="script.js?v=wappen5"></script>
+    <script src="saisons.js"></script>
+    <script src="spieltage.js?v=wappen5"></script>
+  </body>
+</html>
